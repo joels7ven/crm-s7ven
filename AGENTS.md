@@ -1,0 +1,49 @@
+# AGENTS.md — Chat Closer (crm-s7ven)
+
+Regras de trabalho para o Claude e o Codex. Leia este arquivo, `docs/produto/regras-v1.md` e o escopo antes de qualquer mudança.
+
+## Papéis
+- O Claude mantém `docs/produto/regras-*.md` e `docs/produto/escopo-*.md`. O Codex **nunca** edita, restaura ou sobrescreve esses arquivos.
+- O Codex e o Claude escrevem código. O Joel faz push, deploy e testes no app.
+- Sempre `git pull` antes de começar. Confira `git status` e `git log`, e termine o que estiver pela metade antes de seguir.
+- Commits pequenos, com mensagem em português citando a parte (P0, P1...) e as regras envolvidas (R-xx).
+
+## Modo acelerado
+- Coloque um plano curto no relatório. Pare só por decisão de produto que as regras não cobrem, e sempre com uma recomendação.
+- Uma parada por parte: relatório curto, testes, lint (limite fixo de avisos), typecheck, build e CI verdes.
+- Correções urgentes vão numa branch criada a partir de `origin/main`, separada do trabalho em andamento.
+
+## Comandos
+```bash
+npm ci
+npm run lint        # limite fixo de avisos (ver package.json)
+npm run typecheck
+npm test            # testes do frontend (Vitest)
+npm run test:db     # migrations + testes de RLS em PostgreSQL embutido
+npm run build
+```
+
+## Banco (Supabase `ckcegbzmskkixwuriyhy`, projeto crm-s7ven, sa-east-1)
+- Migrations em `supabase/migrations/`, nome `AAAAMMDDHHMMSS_descricao.sql`, sempre **aditivas**.
+- Siga o protocolo de ativação: linha de base antes e depois, registro em `docs/runbooks/`.
+- Toda tabela nasce com RLS e com teste em `supabase/tests/` para empresa A, empresa B, sem vínculo e anônimo (R-72).
+- RPCs novas nascem com `REVOKE`. O `GRANT` fica com o Claude, depois do deploy (R-74).
+- Nunca escrever dados de negócio nem alterar registros existentes. Nunca mexer no n8n.
+- Meça as leituras no papel de cliente, com RLS ativo e timeout de 8 s (R-73).
+- Nas policies, use `(select auth.uid())`. Em funções, resolva valores uma vez numa variável; não use CTE reavaliada por linha.
+- Datas no fuso da empresa (`America/Cuiaba` para a EP), nunca fixo em Brasília.
+
+## Supabase JS
+- Nunca guarde `supabase.rpc` numa variável sem `.bind(supabase)`.
+- Os builders do PostgREST não têm `.catch`: use `.then(ok, falha)` ou `await` com `try/catch`.
+- Use `try/finally` para liberar os estados de carregamento.
+
+## Segurança
+- Segredos nunca em código, log, nó do n8n ou chat.
+- Dados reais só em `migration-private/`, que fica fora do Git e do Docker.
+- Webhooks: só mudanças aditivas, documentadas antes em `docs/webhooks.md`.
+- Comandos destrutivos, `push --force` e acesso a bancos antigos exigem aprovação explícita do Joel.
+
+## Estado atual
+- **P0 · Fundação:** em andamento. Repositório, documentos, CI, app base e esquema inicial (empresas, perfis, vínculos, plataforma, auditoria).
+- Próximo: login por e-mail (Brevo), console S7ven mínimo (criar empresa e convidar admin).
