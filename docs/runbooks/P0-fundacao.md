@@ -77,3 +77,14 @@ Ordem: banco (feito) → edge function → frontend → GRANT (Claude) → teste
 - Ensaio desfeito (`DO … RAISE EXCEPTION`), como Joel: criar empresa + convidar → empresas visíveis=1, convites=1, **257 ms**; anônimo bloqueado. Depois do ensaio: 0 empresas e 0 convites (nada ficou gravado).
 - Depois: 6 funções liberadas para `authenticated`, 0 para `anon`.
 - Alertas de segurança: os 6 avisos "SECURITY DEFINER executável por usuário logado" são **intencionais**, porque cada função confere admin/plataforma por dentro e há teste para isso. Fica pendente "Leaked password protection", opção do Auth disponível no plano Pro.
+
+### Correções após o primeiro teste · 09/12/2026
+- **Tela em branco:** o Easypanel não repassa as variáveis como build args. Agora o container gera `/config.js` ao subir (`docker/40-config-runtime.sh`).
+- **Edge function ausente:** o deploy pelo PowerShell não aconteceu. O Claude publicou `enviar-convite` pelo conector do Supabase (v1 e depois v2). **Daqui em diante, o Claude publica as edge functions pelo conector** e confere que estão no ar.
+- **Link do convite gasto pelo Gmail (`otp_expired`)** e redirecionado para um domínio sem DNS (`crm.s7vn.com.br`).
+  - O e-mail passa a apontar para `/definir-senha?token_hash=…&type=…` e o app só valida no botão **Continuar**.
+  - Os modelos em português estão em `docs/emails/README.md`.
+- **Reenvio de convite:** `20261209010000_p0_situacao_usuario.sql`, uma função exclusiva da chave secreta.
+  - Se a conta existe mas ainda não tem nenhum acesso, o reenvio manda o link de criar senha.
+  - O Supabase grava uma senha aleatória no convite, por isso o critério é "não ter acesso", e não "não ter senha".
+  - md5 conferido em produção.

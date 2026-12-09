@@ -151,3 +151,17 @@ set local role authenticated;
 select teste.ok(not exists (select 1 from public.convites c join public.empresas e on e.id = c.empresa_id where e.slug = 'empresa-a'), 'admin B não vê convites da A');
 select teste.ok(teste.contar('public.convites') = 1, 'admin B vê só o convite da B');
 reset role;
+
+-- Situação do e-mail (só a chave secreta da edge function usa) ---------------------
+select teste.ok(
+  not has_function_privilege('authenticated', 'public.situacao_usuario_por_email(text)', 'execute')
+  and not has_function_privilege('anon', 'public.situacao_usuario_por_email(text)', 'execute')
+  and has_function_privilege('service_role', 'public.situacao_usuario_por_email(text)', 'execute'),
+  'situacao_usuario_por_email é só da chave secreta'
+);
+insert into auth.users (email) values ('so.convidado@teste.local'); -- convite criou a conta, mas ele nunca concluiu
+select teste.ok(public.situacao_usuario_por_email('ninguem@teste.local') = 'novo', 'e-mail sem conta = novo');
+select teste.ok(public.situacao_usuario_por_email(' SO.CONVIDADO@teste.local ') = 'pendente', 'conta sem nenhum acesso (convite não concluído) = pendente');
+select teste.ok(public.situacao_usuario_por_email('novo@teste.local') = 'pendente', 'vínculo desativado e nenhum outro acesso = pendente');
+select teste.ok(public.situacao_usuario_por_email('plataforma@teste.local') = 'ativo', 'equipe S7ven = ativo');
+select teste.ok(public.situacao_usuario_por_email('admin.a@teste.local') = 'ativo', 'membro ativo = ativo');

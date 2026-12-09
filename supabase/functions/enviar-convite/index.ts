@@ -77,7 +77,16 @@ Deno.serve(async (req) => {
   });
   if (erroEmail) {
     const jaExiste = erroEmail.status === 422 || /already been registered|email_exists/i.test(erroEmail.message);
-    if (jaExiste) return responder(200, { ok: true, convite_id: conviteId, ja_tem_conta: true });
+    if (jaExiste) {
+      // Conta criada por um convite anterior, mas sem nenhum acesso ainda: manda o link de criar senha.
+      const { data: situacao } = await admin.rpc('situacao_usuario_por_email', { p_email: email });
+      if (situacao === 'pendente') {
+        const { error: erroReenvio } = await admin.auth.resetPasswordForEmail(email, { redirectTo: `${site}/definir-senha` });
+        if (!erroReenvio) return responder(200, { ok: true, convite_id: conviteId, email_enviado: true, reenvio: true });
+        return responder(502, { ok: false, convite_id: conviteId, erro: 'O convite foi registrado, mas o e-mail não saiu. Tente reenviar em alguns minutos.' });
+      }
+      return responder(200, { ok: true, convite_id: conviteId, ja_tem_conta: true });
+    }
     return responder(502, {
       ok: false,
       convite_id: conviteId,
