@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { configuracaoOk, supabase } from './lib/supabase';
+import { DefinirSenha } from './pages/DefinirSenha';
 import { Entrar } from './pages/Entrar';
+import { Equipe } from './pages/Equipe';
 import { Inicio } from './pages/Inicio';
+import { Plataforma } from './pages/Plataforma';
 
 export function App() {
   const [sessao, setSessao] = useState<Session | null>(null);
@@ -11,14 +14,17 @@ export function App() {
 
   useEffect(() => {
     let ativo = true;
-    supabase.auth.getSession().then(
-      ({ data }) => {
-        if (ativo) setSessao(data.session);
-      },
-      () => undefined,
-    ).finally(() => {
-      if (ativo) setCarregando(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(
+        ({ data }) => {
+          if (ativo) setSessao(data.session);
+        },
+        () => undefined,
+      )
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
     const { data } = supabase.auth.onAuthStateChange((_evento, nova) => setSessao(nova));
     return () => {
       ativo = false;
@@ -35,10 +41,16 @@ export function App() {
   }
   if (carregando) return <main className="centro">Carregando…</main>;
 
+  const protegido = (elemento: React.ReactElement) => (sessao ? elemento : <Navigate to="/entrar" replace />);
+
   return (
     <Routes>
       <Route path="/entrar" element={sessao ? <Navigate to="/" replace /> : <Entrar />} />
-      <Route path="/*" element={sessao ? <Inicio sessao={sessao} /> : <Navigate to="/entrar" replace />} />
+      <Route path="/definir-senha" element={<DefinirSenha sessao={sessao} />} />
+      <Route path="/plataforma" element={protegido(<Plataforma />)} />
+      <Route path="/empresa/:empresaId/equipe" element={protegido(<Equipe />)} />
+      <Route path="/" element={sessao ? <Inicio sessao={sessao} /> : <Navigate to="/entrar" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

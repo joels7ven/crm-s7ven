@@ -7,6 +7,13 @@ export function Entrar() {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
+  async function esqueci() {
+    setErro(null);
+    if (!email) return setErro('Digite seu e-mail para receber o link.');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/definir-senha` });
+    setErro(error ? 'Não foi possível enviar o link agora.' : 'Se o e-mail estiver cadastrado, o link chega em instantes.');
+  }
+
   async function entrar(evento: FormEvent) {
     evento.preventDefault();
     setErro(null);
@@ -33,6 +40,7 @@ export function Entrar() {
         </label>
         {erro && <p role="alert" className="erro">{erro}</p>}
         <button type="submit" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
+        <button type="button" className="link" onClick={() => void esqueci()}>Esqueci minha senha</button>
       </form>
     </main>
   );

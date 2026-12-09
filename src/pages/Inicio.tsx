@@ -1,29 +1,39 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { ROTULO_PAPEL, ehPapel } from '../lib/papeis';
+import { aceitarConvitesPendentes } from '../lib/convites';
+import { Topo } from './Topo';
 
 type Vinculo = { empresa_id: string; papel: string; empresas: { nome: string } | null };
 
 export function Inicio({ sessao }: { sessao: Session }) {
   const [vinculos, setVinculos] = useState<Vinculo[]>([]);
+  const [plataforma, setPlataforma] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
 
   useEffect(() => {
     let ativo = true;
-    supabase
-      .from('membros')
-      .select('empresa_id, papel, empresas(nome)')
-      .eq('usuario_id', sessao.user.id)
-      .eq('ativo', true)
-      .then(
-        ({ data, error }) => {
-          if (!ativo) return;
-          if (error) setErro('Não foi possível carregar suas empresas.');
-          else setVinculos((data ?? []) as unknown as Vinculo[]);
-        },
-        () => ativo && setErro('Não foi possível carregar suas empresas.'),
-      );
+    async function carregar() {
+      try {
+        await aceitarConvitesPendentes();
+        const [membros, equipeS7ven] = await Promise.all([
+          supabase.from('membros').select('empresa_id, papel, empresas(nome)').eq('usuario_id', sessao.user.id).eq('ativo', true),
+          supabase.from('plataforma_usuarios').select('usuario_id').eq('usuario_id', sessao.user.id).maybeSingle(),
+        ]);
+        if (!ativo) return;
+        if (membros.error) setErro('Não foi possível carregar suas empresas.');
+        else setVinculos((membros.data ?? []) as unknown as Vinculo[]);
+        setPlataforma(Boolean(equipeS7ven.data));
+      } catch {
+        if (ativo) setErro('Não foi possível carregar suas empresas.');
+      } finally {
+        if (ativo) setCarregando(false);
+      }
+    }
+    void carregar();
     return () => {
       ativo = false;
     };
@@ -31,17 +41,22 @@ export function Inicio({ sessao }: { sessao: Session }) {
 
   return (
     <main className="pagina">
-      <header className="topo">
-        <span className="marca">Chat Closer</span>
-        <button onClick={() => void supabase.auth.signOut()}>Sair</button>
-      </header>
+      <Topo />
+      {plataforma && (
+        <p>
+          <Link className="destaque" to="/plataforma">Abrir o painel S7ven →</Link>
+        </p>
+      )}
       <h1>Suas empresas</h1>
+      {carregando && <p>Carregando…</p>}
       {erro && <p role="alert" className="erro">{erro}</p>}
-      {vinculos.length === 0 && !erro && <p>Nenhuma empresa vinculada a este usuário.</p>}
-      <ul>
+      {!carregando && !erro && vinculos.length === 0 && <p>Nenhuma empresa vinculada a este usuário.</p>}
+      <ul className="lista">
         {vinculos.map((v) => (
           <li key={v.empresa_id}>
-            {v.empresas?.nome ?? v.empresa_id} — {ehPapel(v.papel) ? ROTULO_PAPEL[v.papel] : v.papel}
+            <strong>{v.empresas?.nome ?? 'Empresa'}</strong>
+            <span className="etiqueta">{ehPapel(v.papel) ? ROTULO_PAPEL[v.papel] : v.papel}</span>
+            {v.papel === 'admin' && <Link to={`/empresa/${v.empresa_id}/equipe`}>Equipe</Link>}
           </li>
         ))}
       </ul>
