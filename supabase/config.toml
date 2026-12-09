@@ -1,0 +1,5 @@
+# Configuração mínima para o Supabase CLI (deploy das edge functions).
+project_id = "ckcegbzmskkixwuriyhy"
+
+[functions.enviar-convite]
+verify_jwt = false  # chaves novas: a função confere o usuário no código
