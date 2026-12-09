@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { configuracaoOk, supabase } from './lib/supabase';
+import { Caixa } from './pages/Caixa';
 import { DefinirSenha } from './pages/DefinirSenha';
 import { Entrar } from './pages/Entrar';
 import { Equipe } from './pages/Equipe';
@@ -49,6 +50,7 @@ export function App() {
       <Route path="/definir-senha" element={<DefinirSenha sessao={sessao} />} />
       <Route path="/plataforma" element={protegido(<Plataforma />)} />
       <Route path="/empresa/:empresaId/equipe" element={protegido(<Equipe />)} />
+      <Route path="/empresa/:empresaId/caixa" element={protegido(<Caixa />)} />
       <Route path="/" element={sessao ? <Inicio sessao={sessao} /> : <Navigate to="/entrar" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -48,5 +48,10 @@ npm run build
 - **P0 · Fundação: concluída e ativada em 08/12/2026.**
   - Login, painel S7ven, empresas, equipe, convites por e-mail (pt-BR) e auditoria.
   - Edge function `enviar-convite` publicada pelo Claude, pelo conector do Supabase.
-- **Próximo:** P1 · Espelho WAHA (entrada de mensagens, contatos, conversas e caixa somente leitura). Ver escopo §9.2.
+- **P1 · Espelho WAHA: código pronto em 09/12/2026, ativação em andamento** (ver `docs/runbooks/P1-espelho-waha.md`).
+  - Tabelas `canais`, `contatos`, `contato_identidades`, `conversas`, `mensagens`, `canal_eventos`; bucket privado `midia`.
+  - Edge function `waha-entrada` (HMAC por canal). Normalização em `supabase/functions/_shared/waha.ts`, testada pelo Vitest.
+  - Caixa espelho somente leitura (`/empresa/:id/caixa`) para admin e gestor; saúde e cadastro de canais no painel S7ven.
+  - Vendedor ainda não lê conversas: passa a ler as atribuídas a ele na P2.
+- **Próximo:** P2 · Escalas e distribuição (escopo §9.2).
 - **Deploy de edge functions:** o Claude publica pelo conector do Supabase e confere que a função está no ar. O código fica em `supabase/functions/`.

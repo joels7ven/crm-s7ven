@@ -41,3 +41,48 @@ select { height: 40px; border: 1px solid var(--borda); border-radius: 10px; padd
 .sucesso { color: #047857; margin: 0; flex-basis: 100%; }
 .linha-form .erro { flex-basis: 100%; }
 .destaque { font-weight: 600; }
+/* P1 · Caixa espelho e saúde dos canais */
+h3 { font-family: Manrope, system-ui, sans-serif; font-size: 16px; line-height: 24px; margin: 8px 0 0; }
+.pagina.larga { max-width: 1200px; }
+.aviso-leitura { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 8px 12px; margin: 0 0 16px; }
+.caixa { display: grid; grid-template-columns: 340px 1fr; gap: 16px; height: calc(100vh - 220px); min-height: 420px; }
+.caixa-lista, .caixa-conversa { background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.caixa-lista input { margin: 12px; }
+.caixa-lista ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.caixa-lista > p { padding: 0 12px; }
+.item-conversa { all: unset; box-sizing: border-box; display: grid; gap: 2px; width: 100%; padding: 10px 12px; border-top: 1px solid var(--borda); cursor: pointer; }
+.item-conversa:hover { background: #f8fafc; }
+.item-conversa.ativo { background: #eef2ff; }
+.item-conversa:focus-visible { outline: 2px solid var(--primaria); outline-offset: -2px; }
+.linha-topo { display: flex; justify-content: space-between; gap: 8px; }
+.linha-topo strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.previa { color: var(--secundario); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cabecalho-conversa { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--borda); }
+.voltar-lista { display: none; }
+.mensagens { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: #f8fafc; }
+.balao { max-width: min(560px, 80%); padding: 8px 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--superficie); display: grid; gap: 4px; }
+.balao p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.balao.saida { align-self: flex-end; background: #eef2ff; border-color: #c7d2fe; }
+.balao.origem-automacao { background: #f1f5f9; border-color: var(--borda); }
+.balao .autor { font-size: 12px; font-weight: 600; color: var(--secundario); }
+.balao .hora { font-size: 11px; color: var(--secundario); justify-self: end; }
+.balao .apagada { text-decoration: line-through; color: var(--secundario); }
+.balao .imagem { max-width: 100%; max-height: 320px; border-radius: 8px; display: block; }
+.balao .figurinha { width: 128px; height: 128px; object-fit: contain; }
+.balao audio { width: 260px; max-width: 100%; }
+.midia-aviso { font-size: 13px; color: var(--secundario); font-style: italic; }
+.centro-texto { margin: auto; }
+.saude { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 8px; }
+.saude-ok { background: #d1fae5; color: #047857; }
+.saude-atencao { background: #fef3c7; color: #92400e; }
+.saude-erro { background: #fee2e2; color: var(--critico); }
+.saude-desligado { background: #e5e7eb; color: #374151; }
+.grade-form { display: grid; gap: 8px; max-width: 520px; margin-top: 8px; }
+details summary { cursor: pointer; color: var(--primaria); font-weight: 600; }
+@media (max-width: 760px) {
+  .pagina { padding: 12px; }
+  .caixa { grid-template-columns: 1fr; height: calc(100vh - 200px); }
+  .caixa.com-conversa .caixa-lista { display: none; }
+  .caixa:not(.com-conversa) .caixa-conversa { display: none; }
+  .voltar-lista { display: inline; }
+}

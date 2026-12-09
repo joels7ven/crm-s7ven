@@ -1,0 +1,67 @@
+# Runbook · P1 · Espelho WAHA
+
+## 09/12/2026 — levantamento (somente leitura)
+
+- WAHA da EP: `https://criadordigital-waha.cowzws.easypanel.host`, versão **2026.10.1**, motor **GOWS**, sessão `session_01m7qw6da52yz3fzgez641dgcy`.
+  Fonte: cabeçalhos e corpo das execuções recentes do fluxo *01 - EP AGRO (WAHA)* no n8n. O painel da WAHA pede login e não foi aberto.
+- O webhook atual (n8n, `/webhook/epagro-waha`) recebe `message` e `message.any` com o cabeçalho `x-webhook-token`.
+- **Dois webhooks na mesma sessão: sim.** A configuração da sessão tem a lista `config.webhooks`, com URL, eventos, `hmac` e `retries` próprios em cada item (documentação da WAHA, página *Events*).
+- No GOWS, o cliente chega como **LID** (`…@lid`), e o telefone vem em `_data.Info.SenderAlt`. Nas respostas da loja, `RecipientAlt` vem vazio, então o contato é encontrado pelo LID guardado em `contato_identidades`.
+- **Achado de segurança:** o token do webhook está escrito no código do nó *Normalizar WAHA* (fluxo 01) e aparece nas execuções. Ele se soma à chave da Evolution já listada nas pendências. Tarefa do Joel: mover o token para variável ou credencial e trocá-lo junto. O fluxo não foi alterado.
+
+## 09/12/2026 03:07 UTC — banco (Claude, conector do Supabase)
+
+### Linha de base antes
+- `auth.users` 3 · empresas 1 · membros 2 (md5 `32ebee3d…`) · convites 4 · auditoria 11
+- Tabelas em `public`: 6 · buckets: 0 · tabelas no Realtime: 0
+
+### Aplicado
+| Versão | Arquivo | Resultado |
+|---|---|---|
+| 20261209030000 | `p1_espelho_waha.sql` | ok; versão conciliada no registro; md5 das 8 funções igual ao arquivo |
+| 20261209030100 | `p1_midia_realtime.sql` | ok; bucket `midia` privado; `conversas` e `mensagens` no Realtime |
+| 20261209030200 | `p1_grant_funcoes.sql` | **NÃO aplicado.** Aguarda o deploy do frontend (R-74) |
+
+### Linha de base depois
+- Empresas 1 · membros 2 (md5 igual) · auditoria 11: nada de negócio foi alterado.
+- Tabelas em `public`: 12, todas com RLS. `anon` sem permissão nas 6 novas.
+- As 7 funções novas de `public` **não** são executáveis por `anon`/`authenticated`. As 4 `canal_*` ficam só para `service_role`.
+- Alertas de segurança: os mesmos da P0. Nenhum alerta novo.
+
+### Edge function
+- `waha-entrada` v1 publicada pelo Claude (conector), `verify_jwt = false`: a função confere a assinatura HMAC.
+
+### Testes
+- `npm run test:db`: 3/3 arquivos. Prova de falha: deixar o vendedor ler `mensagens` reprova o teste.
+- `npm test`: 26 testes (normalização da WAHA com o formato real do GOWS e utilitários da caixa).
+- `deno check` da edge function ok. Lint, typecheck e build ok.
+
+## Roteiro de ativação (Joel)
+
+Ordem: banco (feito) → edge function (feita) → secrets → frontend → GRANT (Claude) → canal → webhook na WAHA → teste.
+
+1. **Secrets no Supabase** (Edge Functions → Secrets), sem passar os valores pelo chat:
+   - `WAHA_EP_API_KEY` = a mesma chave da credencial **API Key Waha EP** do n8n.
+   - `WAHA_EP_HMAC` = uma chave nova e aleatória. No PowerShell:
+     `[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))`
+     Guarde-a no gerenciador de senhas, porque ela vai também na WAHA (passo 5).
+2. **Push e Implantar** no Easypanel.
+3. **Avise o Claude** → ele aplica `p1_grant_funcoes.sql` e confere.
+4. **Painel S7ven → EP Agropecuária → Canais → Cadastrar canal WAHA:**
+   - Sessão: `session_01m7qw6da52yz3fzgez641dgcy`
+   - Endereço: `https://criadordigital-waha.cowzws.easypanel.host`
+   - Secrets: `WAHA_EP_HMAC` e `WAHA_EP_API_KEY`
+   - Copie a **URL do webhook** que aparece.
+5. **WAHA → sessão da EP → configuração → Webhooks → adicionar** (não mexer no webhook do n8n):
+   - URL: a do passo 4
+   - Eventos: `message.any`, `message.revoked`, `session.status`
+   - HMAC key: o valor de `WAHA_EP_HMAC`
+   - Retries: exponencial, 3 tentativas
+   Salvar a sessão pode reiniciá-la por alguns segundos. Faça fora do expediente da loja.
+6. **Teste:** mande "teste espelho" de um celular para o número da loja.
+   - No painel S7ven, o canal deve mostrar "Evento há menos de 1 min".
+   - Entrando como admin da EP → **Caixa**, a conversa aparece com a mensagem e a resposta do bot.
+   - Mande um áudio e uma foto e confira se tocam e abrem na caixa.
+
+## Ativação
+_(a preencher)_

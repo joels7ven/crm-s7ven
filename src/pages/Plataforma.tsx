@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { gerarSlug, mensagemDeErro } from '../lib/texto';
+import { CanaisEmpresa } from './CanaisEmpresa';
 import { ConviteForm } from './ConviteForm';
 import { Topo } from './Topo';
 
@@ -15,6 +16,7 @@ export function Plataforma() {
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [aberta, setAberta] = useState<string | null>(null);
+  const [canaisDe, setCanaisDe] = useState<string | null>(null);
 
   const [versao, setVersao] = useState(0);
   const recarregar = () => setVersao((v) => v + 1);
@@ -84,9 +86,13 @@ export function Plataforma() {
               <button className="secundario" onClick={() => setAberta(aberta === e.id ? null : e.id)}>
                 {aberta === e.id ? 'Fechar' : 'Convidar'}
               </button>
+              <button className="secundario" onClick={() => setCanaisDe(canaisDe === e.id ? null : e.id)}>
+                {canaisDe === e.id ? 'Fechar canais' : 'Canais'}
+              </button>
               <Link to={`/empresa/${e.id}/equipe`}>Equipe</Link>
             </div>
             {aberta === e.id && <ConviteForm empresaId={e.id} papelInicial="admin" />}
+            {canaisDe === e.id && <CanaisEmpresa empresaId={e.id} fuso={e.fuso} />}
           </li>
         ))}
       </ul>
