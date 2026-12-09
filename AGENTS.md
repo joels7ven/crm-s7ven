@@ -45,5 +45,6 @@ npm run build
 - Comandos destrutivos, `push --force` e acesso a bancos antigos exigem aprovação explícita do Joel.
 
 ## Estado atual
-- **P0 · Fundação:** em andamento. Repositório, documentos, CI, app base e esquema inicial (empresas, perfis, vínculos, plataforma, auditoria).
-- Próximo: login por e-mail (Brevo), console S7ven mínimo (criar empresa e convidar admin).
+- **P0 · Fundação:** código completo. Inclui repositório, documentos, CI, app base, esquema (empresas, perfis, membros, plataforma, auditoria, convites), funções de escrita, edge function `enviar-convite`, painel S7ven e tela Equipe.
+- **Pendente:** ativação pelo Joel (roteiro em `docs/runbooks/P0-fundacao.md`) e GRANT pelo Claude.
+- **Próximo:** P1 · Espelho WAHA (entrada de mensagens, contatos, conversas e caixa somente leitura).
