@@ -13,3 +13,4 @@ Onde colar: Supabase → Authentication → Emails → Templates. Em cada modelo
 | Confirm signup | `Confirme seu e-mail no Chat Closer` | `confirmar-cadastro.html` |
 | Magic link | `Seu link de acesso ao Chat Closer` | `link-de-acesso.html` |
 | Change email address | `Confirme o novo e-mail no Chat Closer` | `trocar-email.html` |
+| Reauthentication | `{{ .Token }} é seu código de verificação` | `reautenticacao.html` |
