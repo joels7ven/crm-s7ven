@@ -3,3 +3,6 @@ project_id = "ckcegbzmskkixwuriyhy"
 
 [functions.enviar-convite]
 verify_jwt = false  # chaves novas: a função confere o usuário no código
+
+[functions.waha-entrada]
+verify_jwt = false  # webhook da WAHA: a função confere a assinatura HMAC do canal
