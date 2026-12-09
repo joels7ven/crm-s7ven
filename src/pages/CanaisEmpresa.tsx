@@ -70,9 +70,14 @@ export function CanaisEmpresa({ empresaId, fuso }: { empresaId: string; fuso: st
     else setVersao((v) => v + 1);
   }
 
+  // Nomes de secret: só maiúsculas, números e _. Limpa crase, espaço e caracteres invisíveis ao colar.
+  const limparNome = (v: string) => v.toUpperCase().replace(/[^A-Z0-9_]/g, '');
   const campo = (chave: keyof typeof form) => ({
     value: form[chave],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [chave]: e.target.value })),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const valor = chave === 'hmac' || chave === 'api' ? limparNome(e.target.value) : e.target.value;
+      setForm((f) => ({ ...f, [chave]: valor }));
+    },
   });
 
   return (

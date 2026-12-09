@@ -112,15 +112,24 @@ Deno.serve(async (req) => {
   const bruto = await req.text();
 
   // Assinatura HMAC (sha512, hexadecimal), calculada sobre o corpo exato recebido.
-  const segredo = Deno.env.get(canal.segredo_hmac_ref);
+  const segredo = (Deno.env.get(canal.segredo_hmac_ref) ?? '').trim();
   if (!segredo) {
     await registrarEvento(canal.id, 'assinatura', null, 'erro', `Secret ${canal.segredo_hmac_ref} não configurado.`);
     return responder(500, { ok: false, erro: 'Canal sem segredo configurado.' });
   }
   const recebida = (req.headers.get('x-webhook-hmac') ?? '').trim().toLowerCase();
+  if (!recebida) {
+    // Diagnóstico sem expor valores: só os NOMES dos cabeçalhos x-webhook-* recebidos.
+    const nomes = [...req.headers.keys()].filter((h) => h.startsWith('x-webhook')).join(', ') || 'nenhum';
+    await registrarEvento(canal.id, 'assinatura', null, 'erro',
+      `Cabeçalho X-Webhook-Hmac ausente: confira o campo HMAC do webhook na WAHA. Cabeçalhos x-webhook recebidos: ${nomes}.`);
+    return responder(401, { ok: false, erro: 'Assinatura ausente.' });
+  }
   const esperada = await hmacSha512Hex(segredo, bruto);
-  if (!recebida || !iguaisTempoConstante(recebida, esperada)) {
-    await registrarEvento(canal.id, 'assinatura', null, 'erro', 'Assinatura HMAC ausente ou inválida.');
+  if (!iguaisTempoConstante(recebida, esperada)) {
+    const algoritmo = req.headers.get('x-webhook-hmac-algorithm') ?? 'não informado';
+    await registrarEvento(canal.id, 'assinatura', null, 'erro',
+      `Assinatura HMAC não confere (algoritmo ${algoritmo}, ${recebida.length} caracteres): o valor do HMAC na WAHA é diferente do secret ${canal.segredo_hmac_ref}.`);
     return responder(401, { ok: false, erro: 'Assinatura inválida.' });
   }
 

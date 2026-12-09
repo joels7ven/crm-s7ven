@@ -65,3 +65,13 @@ Ordem: banco (feito) → edge function (feita) → secrets → frontend → GRAN
 
 ## Ativação
 _(a preencher)_
+### Ativação · 09/12/2026 (Joel + Claude)
+- 09:36 (Cuiabá) Joel fez o deploy do frontend; Claude aplicou `p1_grant_funcoes.sql` (versão conciliada). 3 funções do painel liberadas só para `authenticated`.
+- 09:41 canal "WhatsApp da loja" cadastrado pelo painel S7ven (`c62ff468-5f6f-40c0-9d62-557ed3b0db2b`). Primeiras tentativas recusadas: nomes de secret colados com caracteres extras. O formulário agora limpa o texto colado.
+- Webhook 2 criado na WAHA. Ajustes até funcionar:
+  - HMAC vazio no começo (WAHA mandava só `x-webhook-request-id` e `x-webhook-timestamp`); depois valores diferentes entre a WAHA e o secret. Resolvido com um código novo só de 0–9/a–f nos dois lados.
+  - Edge function v6: mensagens de erro de assinatura separadas ("ausente" × "não confere"), sem expor valores.
+  - Edge function v8: a WAHA da EP manda `media.url` **sem protocolo** (`servidor/api/files/...`); a URL da mídia passou a ser montada a partir do `/api/`.
+- 10:02 primeira mensagem real gravada ("teste espelho ração 🚀"): acento e emoji passam no HMAC. Respostas do bot gravadas como `automacao`. Repetições (`message` + `message.any`) detectadas, 0 duplicadas.
+- Áudio (10:04) e foto (10:06) do teste gravados, mas sem arquivo (erro da URL sem protocolo, corrigido na v8). Novo teste de mídia pendente.
+- Achado no n8n (fluxo 01): áudio sem fala vira texto vazio e a Secretária falha ("input values have 3 keys"), sem resposta ao cliente. Correção proposta ao Joel.

@@ -82,7 +82,10 @@ describe('mídia e segurança', () => {
   it('troca o endereço interno pelo público e só aceita /api/', () => {
     expect(urlMidiaNoCanal('http://172.18.0.5:3000/api/files/s/a.oga?x=1', 'https://waha.exemplo/'))
       .toBe('https://waha.exemplo/api/files/s/a.oga?x=1');
+    expect(urlMidiaNoCanal('waha.exemplo/api/files/sessao/a.oga', 'https://waha.exemplo'))
+      .toBe('https://waha.exemplo/api/files/sessao/a.oga');
     expect(urlMidiaNoCanal('https://outro.site/roubo', 'https://waha.exemplo')).toBeNull();
+    expect(urlMidiaNoCanal('x/api/../../segredo', 'https://waha.exemplo')).toBeNull();
     expect(urlMidiaNoCanal('não é url', 'https://waha.exemplo')).toBeNull();
   });
   it('extensão pelo mime', () => {

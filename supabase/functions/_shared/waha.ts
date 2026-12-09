@@ -120,13 +120,14 @@ export function normalizarMensagem(corpo: unknown): ResultadoNormalizacao {
  * e aceita só caminhos da própria API (/api/...), para a função nunca baixar de outro servidor.
  */
 export function urlMidiaNoCanal(urlMidia: string, urlBase: string): string | null {
-  try {
-    const u = new URL(urlMidia);
-    if (!u.pathname.startsWith('/api/')) return null;
-    return urlBase.replace(/\/+$/, '') + u.pathname + u.search;
-  } catch {
-    return null;
-  }
+  // A WAHA da EP manda a URL sem o protocolo (ex.: "servidor/api/files/..."). Por isso não usamos new URL():
+  // pegamos o trecho a partir do primeiro "/api/" e colamos na URL pública do canal.
+  const texto = String(urlMidia ?? '').trim();
+  const i = texto.indexOf('/api/');
+  if (i < 0) return null;
+  const caminho = texto.slice(i);
+  if (/\s|\.\.\//.test(caminho)) return null;
+  return urlBase.replace(/\/+$/, '') + caminho;
 }
 
 const EXTENSOES: Record<string, string> = {
