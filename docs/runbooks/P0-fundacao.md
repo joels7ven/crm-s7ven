@@ -88,3 +88,12 @@ Ordem: banco (feito) → edge function → frontend → GRANT (Claude) → teste
   - Se a conta existe mas ainda não tem nenhum acesso, o reenvio manda o link de criar senha.
   - O Supabase grava uma senha aleatória no convite, por isso o critério é "não ter acesso", e não "não ter senha".
   - md5 conferido em produção.
+
+### P0 concluída · 08/12/2026 22:51 (Cuiabá)
+- Teste de ponta a ponta pelo app em produção:
+  - empresa **EP Agropecuária** criada pelo painel S7ven;
+  - admin `s7comunica@gmail.com` aceito às 22:33;
+  - vendedor `redepopmax@gmail.com` aceito às 22:51, com e-mail em português mostrando empresa e papel.
+- Convites cancelados pelo admin funcionaram (2 com e-mail digitado errado).
+- O convite para o e-mail errado `redepopmix@gmail.com` criou uma conta sem acesso no Auth. Pode ser apagada em Supabase → Authentication → Users; não tem acesso a nada.
+- Modelos de e-mail (6) aplicados no Supabase a partir de `docs/emails/`.

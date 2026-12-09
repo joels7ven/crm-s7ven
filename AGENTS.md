@@ -45,6 +45,8 @@ npm run build
 - Comandos destrutivos, `push --force` e acesso a bancos antigos exigem aprovação explícita do Joel.
 
 ## Estado atual
-- **P0 · Fundação:** código completo. Inclui repositório, documentos, CI, app base, esquema (empresas, perfis, membros, plataforma, auditoria, convites), funções de escrita, edge function `enviar-convite`, painel S7ven e tela Equipe.
-- **Pendente:** ativação pelo Joel (roteiro em `docs/runbooks/P0-fundacao.md`) e GRANT pelo Claude.
-- **Próximo:** P1 · Espelho WAHA (entrada de mensagens, contatos, conversas e caixa somente leitura).
+- **P0 · Fundação: concluída e ativada em 08/12/2026.**
+  - Login, painel S7ven, empresas, equipe, convites por e-mail (pt-BR) e auditoria.
+  - Edge function `enviar-convite` publicada pelo Claude, pelo conector do Supabase.
+- **Próximo:** P1 · Espelho WAHA (entrada de mensagens, contatos, conversas e caixa somente leitura). Ver escopo §9.2.
+- **Deploy de edge functions:** o Claude publica pelo conector do Supabase e confere que a função está no ar. O código fica em `supabase/functions/`.
