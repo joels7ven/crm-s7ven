@@ -3,7 +3,17 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { EmailOtpType, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
-const TIPOS_ACEITOS: EmailOtpType[] = ['invite', 'recovery'];
+const TIPOS_ACEITOS: EmailOtpType[] = ['invite', 'recovery', 'signup', 'magiclink', 'email_change'];
+
+const TEXTO_POR_TIPO: Partial<Record<EmailOtpType, string>> = {
+  invite: 'Você foi convidado para o Chat Closer.',
+  recovery: 'Vamos criar uma nova senha para você.',
+  signup: 'Vamos confirmar o seu e-mail.',
+  magiclink: 'Seu acesso ao Chat Closer está pronto.',
+  email_change: 'Vamos confirmar o seu novo e-mail.',
+};
+/** Tipos que terminam com a pessoa escolhendo uma senha; os outros só entram no app. */
+const PEDE_SENHA: EmailOtpType[] = ['invite', 'recovery'];
 
 /**
  * Página do link de convite e de "esqueci a senha".
@@ -29,7 +39,7 @@ export function DefinirSenha({ sessao }: { sessao: Session | null }) {
     try {
       const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tipo });
       if (error) setErro('Este link expirou ou já foi usado. Peça um novo convite ou use "Esqueci minha senha".');
-      else navegar('/definir-senha', { replace: true });
+      else navegar(PEDE_SENHA.includes(tipo) ? '/definir-senha' : '/', { replace: true });
     } finally {
       setOcupado(false);
     }
@@ -57,7 +67,7 @@ export function DefinirSenha({ sessao }: { sessao: Session | null }) {
           <h1 className="marca">Chat Closer</h1>
           {linkValido ? (
             <>
-              <p>{tipo === 'invite' ? 'Você foi convidado para o Chat Closer.' : 'Vamos criar uma nova senha para você.'}</p>
+              <p>{(tipo && TEXTO_POR_TIPO[tipo]) ?? 'Vamos continuar.'}</p>
               <button onClick={() => void validarLink()} disabled={ocupado}>{ocupado ? 'Validando…' : 'Continuar'}</button>
             </>
           ) : (

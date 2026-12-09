@@ -17,6 +17,13 @@ const cabecalhos = {
 const responder = (status: number, corpo: Record<string, unknown>) =>
   new Response(JSON.stringify(corpo), { status, headers: cabecalhos });
 
+const ROTULO_PAPEL: Record<string, string> = {
+  admin: 'Administrador',
+  gestor: 'Gestor',
+  vendedor: 'Vendedor',
+  financeiro: 'Financeiro',
+};
+
 function chaveNova(nome: string): string | undefined {
   try {
     const mapa = JSON.parse(Deno.env.get(nome) ?? '{}') as Record<string, string>;
@@ -71,9 +78,17 @@ Deno.serve(async (req) => {
   }
 
   // 2) E-mail de convite. Quem já tem conta recebe o acesso no próximo login (aceitar_convites).
+  //    Empresa e papel vão para o modelo do e-mail ({{ .Data.empresa }}, {{ .Data.papel_rotulo }}).
+  const { data: empresa } = await comoUsuario.from('empresas').select('nome').eq('id', corpo.empresa_id).maybeSingle();
+  const dadosEmail = {
+    empresa: empresa?.nome ?? '',
+    papel: corpo.papel,
+    papel_rotulo: ROTULO_PAPEL[corpo.papel] ?? '',
+  };
   const admin = createClient(url, chaveServico, { auth: { persistSession: false } });
   const { error: erroEmail } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo: `${site}/definir-senha`,
+    data: dadosEmail,
   });
   if (erroEmail) {
     const jaExiste = erroEmail.status === 422 || /already been registered|email_exists/i.test(erroEmail.message);

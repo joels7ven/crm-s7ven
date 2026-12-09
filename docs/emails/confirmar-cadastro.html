@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<body style="margin:0;padding:0;background:#F4F6FA;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6FA;padding:32px 12px;font-family:Arial,Helvetica,sans-serif;color:#142036;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E1E7F0;border-radius:10px;">
+      <tr><td style="background:#101A2E;border-radius:10px 10px 0 0;padding:18px 28px;">
+        <span style="color:#FFFFFF;font-size:20px;font-weight:bold;">Chat Closer</span>
+      </td></tr>
+      <tr><td style="padding:28px;font-size:15px;line-height:23px;">
+        <p style="margin:0 0 14px;">Olá!</p>
+        <p style="margin:0;">Confirme o seu e-mail para ativar o acesso ao Chat Closer.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0;"><tr><td style="background:#4338CA;border-radius:10px;">
+          <a href="{{ .SiteURL }}/definir-senha?token_hash={{ .TokenHash }}&type=signup" style="display:inline-block;padding:13px 24px;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:15px;">Confirmar e-mail</a>
+        </td></tr></table>
+        <p style="margin:0;font-size:13px;color:#526078;">Se você não criou esta conta, ignore este e-mail.</p>
+      </td></tr>
+      <tr><td style="padding:0 28px 24px;font-size:12px;line-height:18px;color:#526078;">
+        Se o botão não funcionar, copie e cole este endereço no navegador:<br>
+        <span style="word-break:break-all;color:#4338CA;">{{ .SiteURL }}/definir-senha?token_hash={{ .TokenHash }}&type=signup</span>
+      </td></tr>
+    </table>
+    <p style="font-size:12px;color:#526078;margin:16px 0 0;">S7ven · Chat Closer — atendimento e vendas em um só lugar</p>
+  </td></tr>
+</table>
+</body>
+</html>
