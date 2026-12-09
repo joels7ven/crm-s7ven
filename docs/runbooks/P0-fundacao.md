@@ -68,3 +68,12 @@ Ordem: banco (feito) → edge function → frontend → GRANT (Claude) → teste
 6. **Seu usuário:** Supabase → Authentication → Users → *Add user* → *Create new user*, com seu e-mail, uma senha e "Auto Confirm User" marcado. Avise o Claude.
 7. **Claude:** cadastra seu usuário em `plataforma_usuarios`, aplica `p0_grant_funcoes.sql` e registra aqui.
 8. **Teste:** entrar → "Abrir o painel S7ven" → criar **EP Agropecuária** (fuso Cuiabá) → convidar um e-mail seu de teste como Administrador → abrir o e-mail → definir a senha → ver a empresa e a tela Equipe.
+
+### Ativação · 09/12/2026 01:54 UTC (Joel + Claude)
+- Joel: passos 1 a 7 concluídos (push, URL do app, Redirect URLs, secret `SITE_URL`, deploy de `enviar-convite`, app no Easypanel por Dockerfile, usuário criado).
+  - No Easypanel, a fonte precisou ser a aba **Git** (`https://github.com/joels7ven/crm-s7ven.git`, branch `main`). As variáveis usam o prefixo `VITE_`, não `NEXT_PUBLIC_`.
+- Claude: `djjoel07@gmail.com` cadastrado em `plataforma_usuarios`, com registro na auditoria (`plataforma.adicionar`).
+- Claude: `20261209000100_p0_grant_funcoes.sql` aplicado; versão conciliada no registro de migrations.
+- Ensaio desfeito (`DO … RAISE EXCEPTION`), como Joel: criar empresa + convidar → empresas visíveis=1, convites=1, **257 ms**; anônimo bloqueado. Depois do ensaio: 0 empresas e 0 convites (nada ficou gravado).
+- Depois: 6 funções liberadas para `authenticated`, 0 para `anon`.
+- Alertas de segurança: os 6 avisos "SECURITY DEFINER executável por usuário logado" são **intencionais**, porque cada função confere admin/plataforma por dentro e há teste para isso. Fica pendente "Leaked password protection", opção do Auth disponível no plano Pro.
