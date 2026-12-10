@@ -56,8 +56,9 @@ export function Inicio({ sessao }: { sessao: Session }) {
           <li key={v.empresa_id}>
             <strong>{v.empresas?.nome ?? 'Empresa'}</strong>
             <span className="etiqueta">{ehPapel(v.papel) ? ROTULO_PAPEL[v.papel] : v.papel}</span>
-            {(v.papel === 'admin' || v.papel === 'gestor') && <Link to={`/empresa/${v.empresa_id}/caixa`}>Caixa</Link>}
+            {(v.papel === 'admin' || v.papel === 'gestor' || v.papel === 'vendedor') && <Link to={`/empresa/${v.empresa_id}/caixa`}>Caixa</Link>}
             {v.papel === 'admin' && <Link to={`/empresa/${v.empresa_id}/equipe`}>Equipe</Link>}
+            {v.papel === 'admin' && <Link to={`/empresa/${v.empresa_id}/escalas`}>Escalas</Link>}
           </li>
         ))}
       </ul>

@@ -6,6 +6,7 @@ import { Caixa } from './pages/Caixa';
 import { DefinirSenha } from './pages/DefinirSenha';
 import { Entrar } from './pages/Entrar';
 import { Equipe } from './pages/Equipe';
+import { Escalas } from './pages/Escalas';
 import { Inicio } from './pages/Inicio';
 import { Plataforma } from './pages/Plataforma';
 
@@ -51,6 +52,7 @@ export function App() {
       <Route path="/plataforma" element={protegido(<Plataforma />)} />
       <Route path="/empresa/:empresaId/equipe" element={protegido(<Equipe />)} />
       <Route path="/empresa/:empresaId/caixa" element={protegido(<Caixa />)} />
+      <Route path="/empresa/:empresaId/escalas" element={protegido(<Escalas />)} />
       <Route path="/" element={sessao ? <Inicio sessao={sessao} /> : <Navigate to="/entrar" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

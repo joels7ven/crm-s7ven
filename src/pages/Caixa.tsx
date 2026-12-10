@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { ROTULO_ORIGEM, formatarMomento, formatarTelefone, nomeDoContato, type Origem } from '../lib/caixa';
+import { ROTULO_ATENDIMENTO, descreverExpediente, type StatusExpediente } from '../lib/escalas';
+import { AlertasGestao, CAMPOS_ATENDIMENTO, PainelAtendimento, PresencaVendedor, type Atendimento } from './Atendimento';
 import { Topo } from './Topo';
 
 type Contato = { nome: string | null; nome_whatsapp: string | null; telefone: string | null };
@@ -32,9 +34,17 @@ type Mensagem = {
 const CAMPOS_CONVERSA = 'id, ultima_mensagem_em, ultima_previa, ultima_origem, total_mensagens, contatos(nome, nome_whatsapp, telefone)';
 const CAMPOS_MENSAGEM = 'id, conversa_id, direcao, origem, tipo, texto, midia_status, midia_path, midia_mime, midia_nome, midia_erro, apagada_em, enviada_em';
 
-/** Caixa espelho (P1): somente leitura, em tempo real. Admin e gestor (o banco decide, R-04). */
+type Filtro = 'todas' | 'minhas' | 'fila' | 'atendimento';
+
+/** Caixa (P1 espelho + P2 distribuição). Admin/gestor veem tudo; o vendedor vê as conversas dele (o banco decide, R-04, R-42). */
 export function Caixa() {
   const { empresaId = '' } = useParams();
+  const [eu, setEu] = useState<{ id: string; papel: string } | null>(null);
+  const [vendedores, setVendedores] = useState<{ id: string; nome: string }[]>([]);
+  const [atendimentos, setAtendimentos] = useState<Record<string, Atendimento>>({});
+  const [expediente, setExpediente] = useState<StatusExpediente | null>(null);
+  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [recarga, setRecarga] = useState(0);
   const [fuso, setFuso] = useState('America/Cuiaba');
   const [nomeEmpresa, setNomeEmpresa] = useState('');
   const [conversas, setConversas] = useState<Conversa[]>([]);
@@ -50,12 +60,28 @@ export function Caixa() {
     let ativo = true;
     async function carregar() {
       try {
-        const [empresa, lista] = await Promise.all([
+        const { data: usuario } = await supabase.auth.getUser();
+        const [empresa, lista, membros, abertos, exp] = await Promise.all([
           supabase.from('empresas').select('nome, fuso').eq('id', empresaId).maybeSingle(),
           supabase.from('conversas').select(CAMPOS_CONVERSA).eq('empresa_id', empresaId)
             .order('ultima_mensagem_em', { ascending: false, nullsFirst: false }).limit(200),
+          supabase.from('membros').select('id, usuario_id, papel').eq('empresa_id', empresaId).eq('ativo', true),
+          supabase.from('atendimentos').select(CAMPOS_ATENDIMENTO).eq('empresa_id', empresaId).neq('status', 'finalizado').limit(500),
+          supabase.rpc('expediente_agora', { p_empresa: empresaId }),
         ]);
         if (!ativo) return;
+        const lista_membros = membros.data ?? [];
+        const meu = lista_membros.find((m) => m.usuario_id === usuario.user?.id);
+        setEu(meu ? { id: meu.id as string, papel: meu.papel as string } : null);
+        const doVendedor = lista_membros.filter((m) => m.papel === 'vendedor');
+        const perfis = doVendedor.length
+          ? await supabase.from('perfis').select('id, nome, email').in('id', doVendedor.map((m) => m.usuario_id as string))
+          : { data: [] };
+        if (!ativo) return;
+        const nomes = new Map((perfis.data ?? []).map((p) => [p.id as string, (p.nome as string | null) || (p.email as string | null) || 'Vendedor']));
+        setVendedores(doVendedor.map((m) => ({ id: m.id as string, nome: nomes.get(m.usuario_id as string) ?? 'Vendedor' })));
+        setAtendimentos(Object.fromEntries(((abertos.data ?? []) as Atendimento[]).map((a) => [a.conversa_id, a])));
+        setExpediente((exp.data as StatusExpediente | null) ?? null);
         if (empresa.data) {
           setFuso(empresa.data.fuso as string);
           setNomeEmpresa(empresa.data.nome as string);
@@ -87,12 +113,22 @@ export function Caixa() {
           () => undefined,
         );
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'atendimentos', filter: `empresa_id=eq.${empresaId}` }, (mudanca) => {
+        const a = mudanca.new as Atendimento;
+        if (!a?.conversa_id) return;
+        setAtendimentos((atual) => {
+          const copia = { ...atual };
+          if (a.status === 'finalizado') delete copia[a.conversa_id];
+          else copia[a.conversa_id] = a;
+          return copia;
+        });
+      })
       .subscribe();
     return () => {
       ativo = false;
       void supabase.removeChannel(canal);
     };
-  }, [empresaId]);
+  }, [empresaId, recarga]);
 
   // Mensagens da conversa aberta + tempo real.
   useEffect(() => {
@@ -127,14 +163,23 @@ export function Caixa() {
     fim.current?.scrollIntoView({ block: 'end' });
   }, [mensagens.length]);
 
+  const souGestao = eu?.papel === 'admin' || eu?.papel === 'gestor';
+
   const filtradas = useMemo(() => {
     const termo = busca.trim().toLowerCase();
-    if (!termo) return conversas;
+    const porFiltro = conversas.filter((c) => {
+      const a = atendimentos[c.id];
+      if (filtro === 'minhas') return a?.responsavel_id === eu?.id;
+      if (filtro === 'fila') return a?.status === 'fila' || a?.status === 'fora_expediente';
+      if (filtro === 'atendimento') return a?.status === 'em_atendimento' || a?.status === 'aguardando_cliente';
+      return true;
+    });
+    if (!termo) return porFiltro;
     const digitos = termo.replace(/\D/g, '');
-    return conversas.filter((c) =>
+    return porFiltro.filter((c) =>
       nomeDoContato(c.contatos).toLowerCase().includes(termo) ||
       (digitos.length >= 3 && (c.contatos?.telefone ?? '').includes(digitos)));
-  }, [busca, conversas]);
+  }, [busca, conversas, atendimentos, filtro, eu?.id]);
 
   const conversaAberta = conversas.find((c) => c.id === aberta) ?? null;
 
@@ -147,12 +192,25 @@ export function Caixa() {
   return (
     <main className="pagina larga">
       <Topo voltar />
-      <h1>Caixa {nomeEmpresa && <span className="discreto">· {nomeEmpresa}</span>}</h1>
+      <div className="cabecalho-caixa">
+        <h1>Caixa {nomeEmpresa && <span className="discreto">· {nomeEmpresa}</span>}</h1>
+        {expediente && <span className={`etiqueta-status ${expediente.aberta ? 'aberta' : 'fechada'}`}>{descreverExpediente(expediente, fuso)}</span>}
+        {eu?.papel === 'vendedor' && <PresencaVendedor empresaId={empresaId} membroId={eu.id} />}
+      </div>
       <p className="aviso-leitura">Espelho do WhatsApp da loja, somente leitura. As respostas continuam pelo fluxo atual.</p>
+      {souGestao && <AlertasGestao empresaId={empresaId} vendedores={vendedores} fuso={fuso} />}
       {erro && <p role="alert" className="erro">{erro}</p>}
       <div className={`caixa ${aberta ? 'com-conversa' : ''}`}>
         <aside className="caixa-lista" aria-label="Conversas">
           <input type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar conversa" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <div className="filtros" role="tablist" aria-label="Filtrar conversas">
+            {(souGestao ? (['todas', 'fila', 'atendimento'] as Filtro[]) : (['minhas', 'todas', 'fila'] as Filtro[])).map((f) => (
+              <button key={f} role="tab" aria-selected={filtro === f} className={`filtro ${filtro === f ? 'ativo' : ''}`} onClick={() => setFiltro(f)}>
+                {{ todas: 'Todas', minhas: 'Minhas', fila: 'Na fila', atendimento: 'Em atendimento' }[f]}
+                {f === 'fila' && ` (${Object.values(atendimentos).filter((a) => a.status === 'fila' || a.status === 'fora_expediente').length})`}
+              </button>
+            ))}
+          </div>
           {carregando && <p>Carregando…</p>}
           {!carregando && filtradas.length === 0 && <p className="discreto">Nenhuma conversa ainda. Elas aparecem aqui assim que chegarem mensagens.</p>}
           <ul>
@@ -164,6 +222,7 @@ export function Caixa() {
                     <span className="discreto">{formatarMomento(c.ultima_mensagem_em, fuso)}</span>
                   </span>
                   <span className="previa">{c.ultima_origem && c.ultima_origem !== 'cliente' ? '↩ ' : ''}{c.ultima_previa}</span>
+                  <EtiquetaAtendimento atendimento={atendimentos[c.id]} vendedores={souGestao ? vendedores : []} />
                 </button>
               </li>
             ))}
@@ -179,6 +238,8 @@ export function Caixa() {
                 <strong>{nomeDoContato(conversaAberta.contatos)}</strong>
                 <span className="discreto">{formatarTelefone(conversaAberta.contatos?.telefone)}</span>
               </header>
+              <PainelAtendimento atendimento={atendimentos[conversaAberta.id] ?? null} souGestao={souGestao} membroId={eu?.id ?? null}
+                vendedores={vendedores} onMudou={() => setRecarga((r) => r + 1)} />
               <div className="mensagens">
                 {mensagens.map((m) => (
                   <article key={m.id} className={`balao ${m.direcao} origem-${m.origem}`}>
@@ -244,5 +305,16 @@ function Midia({ m }: { m: Mensagem }) {
     <a className="anexo" href={url} target="_blank" rel="noreferrer">
       📄 {m.midia_nome || rotulo}
     </a>
+  );
+}
+
+function EtiquetaAtendimento({ atendimento, vendedores }: { atendimento: Atendimento | undefined; vendedores: { id: string; nome: string }[] }) {
+  if (!atendimento) return null;
+  const nome = vendedores.find((v) => v.id === atendimento.responsavel_id)?.nome;
+  return (
+    <span className={`etiqueta status-${atendimento.status}`}>
+      {ROTULO_ATENDIMENTO[atendimento.status]}
+      {nome && ` · ${nome}`}
+    </span>
   );
 }

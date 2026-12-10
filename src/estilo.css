@@ -86,3 +86,37 @@ details summary { cursor: pointer; color: var(--primaria); font-weight: 600; }
   .caixa:not(.com-conversa) .caixa-conversa { display: none; }
   .voltar-lista { display: inline; }
 }
+/* P2 · Escalas, presença e atendimentos */
+.cabecalho-caixa { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.cabecalho-caixa h1 { margin: 0 auto 0 0; }
+.etiqueta-status { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 10px; display: inline-block; }
+.etiqueta-status.aberta { background: #d1fae5; color: #047857; }
+.etiqueta-status.fechada { background: #e5e7eb; color: #374151; }
+.presenca { display: flex; align-items: center; gap: 8px; }
+.ponto { width: 10px; height: 10px; border-radius: 50%; background: #9ca3af; }
+.ponto-disponivel { background: #10b981; }
+.ponto-externo { background: #3b82f6; }
+.ponto-pausa { background: #f59e0b; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.filtros { display: flex; gap: 6px; padding: 0 12px 8px; flex-wrap: wrap; }
+.filtro { height: 30px; padding: 0 10px; font-size: 13px; background: var(--superficie); color: var(--secundario); border: 1px solid var(--borda); }
+.filtro:hover { background: #eef2ff; }
+.filtro.ativo { background: #eef2ff; color: var(--primaria); border-color: #c7d2fe; }
+.item-conversa .etiqueta { justify-self: start; }
+.faixa-atendimento { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; border-bottom: 1px solid var(--borda); margin: 0; }
+.faixa-atendimento select, .faixa-atendimento button { height: 32px; font-size: 13px; }
+.status-fila, .status-fora_expediente { background: #fef3c7; color: #92400e; }
+.status-em_atendimento { background: #d1fae5; color: #047857; }
+.status-aguardando_cliente { background: #e0f2fe; color: #075985; }
+.etiqueta.prioridade { background: #fee2e2; color: var(--critico); }
+.alertas { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 8px 12px; margin-bottom: 16px; }
+.alertas summary { color: #9a3412; }
+.alertas ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.tabela-semana { border-collapse: collapse; background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px; }
+.tabela-semana th, .tabela-semana td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--borda); }
+.tabela-semana tr.inativo td { color: var(--secundario); }
+.tabela-semana input[type='time'] { height: 34px; }
+.tabela-semana input[type='checkbox'], .grade-form input[type='checkbox'] { height: auto; }
+input.curto { flex: 0 0 140px; width: 140px; }
+.cartao-largo { background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 16px; }
+section.bloco { margin-bottom: 32px; }

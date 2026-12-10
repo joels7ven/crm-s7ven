@@ -20,6 +20,6 @@ export function mensagemDeErro(erro: unknown, padrao = 'Não foi possível concl
   const { code, message } = erro as { code?: string; message?: string };
   if (code === '42501') return message && !/permission denied/i.test(message) ? message : 'Você não tem permissão para isso.';
   if (code === '23505') return message?.includes('duplicate key') ? 'Já existe um cadastro com esses dados.' : (message ?? padrao);
-  if (code === 'P0001' || code === '22023') return message ?? padrao;
+  if (code === 'P0001' || code === '22023' || code === '40001') return message ?? padrao;
   return padrao;
 }

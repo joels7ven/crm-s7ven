@@ -53,5 +53,8 @@ npm run build
   - Edge function `waha-entrada` (HMAC por canal). Normalização em `supabase/functions/_shared/waha.ts`, testada pelo Vitest.
   - Caixa espelho somente leitura (`/empresa/:id/caixa`) para admin e gestor; saúde e cadastro de canais no painel S7ven.
   - Vendedor ainda não lê conversas: passa a ler as atribuídas a ele na P2.
-- **Próximo:** P2 · Escalas e distribuição (escopo §9.2).
+- **P2 · Escalas e distribuição: código pronto em 10/12/2026, não aplicado** (ver `docs/runbooks/P2-escalas-distribuicao.md`).
+  - `status_expediente` é a única fonte de horário. Distribuição, fila, prazo de 5 min e transferência no banco.
+  - Ativação junto com a P3 (lote P2+P3, em teste). GRANT e relógio (pg_cron) ficam em migrations separadas.
+- **Próximo:** P3 · Resposta pela caixa.
 - **Deploy de edge functions:** o Claude publica pelo conector do Supabase e confere que a função está no ar. O código fica em `supabase/functions/`.

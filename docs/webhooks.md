@@ -39,3 +39,18 @@ Contratos publicados: `waha-entrada` (P1). O próximo é a outbox de envio para 
 {}
 ```
 - **Histórico de mudanças:**
+
+## RPC `encaminhar_atendimento` (P2, usada pela IA a partir da P4)
+
+Chamada com a chave secreta (`service_role`). Idempotente: chamar de novo para a mesma conversa devolve o atendimento aberto e só atualiza o resumo.
+
+```
+select public.encaminhar_atendimento(
+  p_conversa   uuid,         -- conversas.id
+  p_resumo     jsonb,        -- cartão-resumo da IA (opcional)
+  p_prioridade integer = 0,  -- 0 a 100
+  p_momento    timestamptz = now()
+) → { "atendimento_id", "repetido", "status", "responsavel_id", "versao" }
+```
+
+`status`: `em_atendimento` (já tem vendedor), `fila` ou `fora_expediente`. O n8n não decide vendedor nem prazo (R-34).
