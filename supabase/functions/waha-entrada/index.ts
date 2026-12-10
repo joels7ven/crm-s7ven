@@ -121,8 +121,16 @@ Deno.serve(async (req) => {
   if (!recebida) {
     // Diagnóstico sem expor valores: só os NOMES dos cabeçalhos x-webhook-* recebidos.
     const nomes = [...req.headers.keys()].filter((h) => h.startsWith('x-webhook')).join(', ') || 'nenhum';
+    // Só o TIPO do evento e se a sessão é a do canal (sem gravar conteúdo), para achar a origem.
+    let tipo = '?';
+    let mesmaSessao = '?';
+    try {
+      const c = JSON.parse(bruto) as Record<string, unknown>;
+      tipo = String(c.event ?? '?').slice(0, 40);
+      mesmaSessao = String(c.session ?? '') === canal.sessao ? 'sim' : 'não';
+    } catch { /* corpo não é JSON */ }
     await registrarEvento(canal.id, 'assinatura', null, 'erro',
-      `Cabeçalho X-Webhook-Hmac ausente: confira o campo HMAC do webhook na WAHA. Cabeçalhos x-webhook recebidos: ${nomes}.`);
+      `Cabeçalho X-Webhook-Hmac ausente (evento ${tipo}, sessão do canal: ${mesmaSessao}, ${bruto.length} bytes). Cabeçalhos x-webhook recebidos: ${nomes}.`);
     return responder(401, { ok: false, erro: 'Assinatura ausente.' });
   }
   const esperada = await hmacSha512Hex(segredo, bruto);
