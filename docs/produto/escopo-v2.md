@@ -134,6 +134,41 @@ Pesquisa 1–5 ligada a quem atendeu, **recompra prevista** (ex.: a ração acab
 ### 3.7 Painel do dono e inteligência
 Funil completo (anúncio → conversa → atendimento → pedido/agenda → pagamento → entrega → recompra), por canal, vendedor e período. Um agente que responde em linguagem simples: *"quanto vendemos pelo WhatsApp esta semana e por que perdemos?"*.
 
+### 3.8 Agente de qualidade e performance dos closers (análise diária)
+Objetivo: a gestão saber **todo dia** como cada closer atendeu, onde errou e o que deu certo, para criar e manter **uma metodologia de atendimento** que todos seguem. A IA cuida do primeiro atendimento até o agendamento; este agente avalia a parte humana.
+
+**Como funciona:**
+1. Todo dia, depois do expediente (agendado no banco), o agente lê os atendimentos do dia: conversas no WhatsApp, notas internas, resultado registrado e, quando houver, a **transcrição das ligações**.
+2. Avalia cada atendimento contra a **metodologia da empresa**, um roteiro de pontos que a gestão define e edita. Exemplos:
+   - respondeu dentro do prazo;
+   - se apresentou e chamou o cliente pelo nome;
+   - entendeu a necessidade antes de falar de preço;
+   - tratou a objeção do sinal;
+   - propôs o próximo passo com data;
+   - registrou o resultado.
+3. Grava a **análise diária** e alimenta o painel.
+
+**O painel do dia:**
+- **Números:** atendimentos, agendamentos realizados e perdidos, sinais pagos, vendas, tempo da primeira resposta, conversas sem resultado, motivos de perda. Por unidade e por closer.
+- **Abaixo, a análise por closer** (nada genérico):
+  - nota em cada ponto do roteiro;
+  - 2–3 acertos e 2–3 falhas, cada um com **o trecho da conversa e o link para abri-la**;
+  - uma recomendação prática para o dia seguinte.
+- **Padrões da equipe:** objeções que mais derrubam agendamentos, o que os melhores closers fazem diferente, sugestões para atualizar a metodologia e as respostas rápidas.
+- **Resumo semanal**, com a evolução de cada closer.
+
+**Ligações:**
+- As chamadas de voz do WhatsApp não podem ser gravadas pelo sistema. Para analisar ligações, o closer liga **pelo próprio Chat Closer**, por uma integração com **telefonia VoIP com gravação e API**, o tipo de serviço que provedores brasileiros e internacionais oferecem.
+- Com o clique para ligar na ficha do cliente, a ligação sai pelo número da empresa, é gravada, transcrita (o mesmo serviço que hoje transcreve os áudios) e entra na análise do dia, junto com a conversa escrita.
+- Vale para os casos de "ligar agora" (seção 2.2.3) e para qualquer closer que fecha por telefone.
+
+**Regras e cuidados:**
+- **Visibilidade (R-40):** o closer vê **a própria análise** e a média da equipe sem nomes. A análise nominal de todos fica só com a gestão.
+- **A gestão valida:** a IA pode errar ao avaliar, por isso cada ponto tem o trecho que o justifica. A análise orienta o treinamento, não substitui o gestor, e não deve virar punição automática.
+- **Transparência com o time:** os closers sabem que as conversas e ligações são analisadas e conhecem o roteiro.
+- **Ligações gravadas:** aviso de gravação ao cliente no início da chamada e retenção configurável (LGPD).
+- **Custo de IA controlado:** uma análise por atendimento por dia, sobre o resumo e os trechos relevantes, com o custo visível por empresa.
+
 ---
 
 ## 4. Nichos: onde o Chat Closer pode entrar
@@ -187,8 +222,10 @@ Cada nicho ganha um **pacote pronto**: prompt da IA, motivos de perda, modelo de
 | Fase | Entrega | Observação |
 |---|---|---|
 | **A · agora** | Piloto EP: P2 a P6 (escopo v1.1) **+ design system e redesenho de Caixa e Painel** | Em paralelo |
+| **A+** | **Agente de qualidade: análise diária por closer** (conversas escritas), logo após P5/P6 | Precisa do resultado do atendimento (P5) e do painel (P6). Na EP, ganha força depois da virada (P4), quando os vendedores atendem pela caixa |
 | **B** | Catálogo e Pedido + Operação (reserva, Pix, separação por código de barras) | Base: planilha de estoque da EP já lida pelo n8n; serve à Droga Plus |
 | **C** | **Motor de Agenda** com SDR, sinal por Pix e várias unidades + pacotes oficina e clínica/estética | Referência de várias unidades: Ithera (~30 cidades). Para ela, a Cloud API do WhatsApp é pré-requisito |
+| **C+** | **Ligações pelo Chat Closer** (VoIP com gravação) + transcrição na análise diária | Junto com a Agenda/SDR: o "ligar agora" nasce gravado |
 | **D** | Marketing (Meta/Instagram, agente analista, retorno por anúncio) | Usa os dados de venda das fases anteriores |
 | **E** | Orçamento e Proposta; Reserva e Ingresso | Reaproveita Agenda e Pedido |
 | **F** | Fiscal e conciliação de cartões via parceiros | Quando houver demanda e volume |
@@ -202,4 +239,5 @@ Cada nicho ganha um **pacote pronto**: prompt da IA, motivos de perda, modelo de
 - ERP prioritário para o conector (Bling, Tiny/Olist ou Omie), conforme a base de clientes.
 - Nome e marca final do produto (antes da landing page).
 - Política de sinal da Ithera (devolve? em que prazo? crédito para remarcar?): levantar com a empresa antes da fase C.
+- Provedor de telefonia VoIP com gravação e API (custo por minuto, número local por cidade, gravação acessível por API).
 - Gateway de Pix para o sinal (precisa de Pix com vencimento, aviso de pagamento e devolução por API).
