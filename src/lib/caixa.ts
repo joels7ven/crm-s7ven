@@ -1,11 +1,12 @@
 // Apoio da caixa espelho (P1). Funções puras, testadas em caixa.test.ts.
 
-export type Origem = 'cliente' | 'celular' | 'automacao';
+export type Origem = 'cliente' | 'celular' | 'automacao' | 'vendedor';
 
 export const ROTULO_ORIGEM: Record<Origem, string> = {
   cliente: 'Cliente',
   celular: 'Resposta pelo celular',
   automacao: 'Automação',
+  vendedor: 'Vendedor',
 };
 
 /** "556599627715" → "+55 (65) 99962-7715". Outros formatos voltam como vieram. */

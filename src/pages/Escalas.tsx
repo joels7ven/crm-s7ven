@@ -6,11 +6,12 @@ import {
   type LinhaDia, type StatusExpediente,
 } from '../lib/escalas';
 import { mensagemDeErro } from '../lib/texto';
+import { ROTULO_TEMA, TEMAS, definirTemaDaEmpresa } from '../lib/tema';
 import { Topo } from './Topo';
 
 type Feriado = { id: string; nome: string; mes: number | null; dia: number | null; pascoa_offset: number | null };
 type Excecao = { data: string; tipo: 'fechado' | 'aberto_especial'; abre: string | null; fecha: string | null; motivo: string | null };
-type Config = { fuso: string; nome: string; capacidade_padrao: number; prazo_resposta_seg: number; carteira_ativa: boolean; permitir_puxar_fila: boolean };
+type Config = { fuso: string; nome: string; tema: string; capacidade_padrao: number; prazo_resposta_seg: number; carteira_ativa: boolean; permitir_puxar_fila: boolean };
 type Vendedor = { id: string; usuario_id: string; capacidade: number | null; nome: string };
 type Folga = { id: string; membro_id: string; tipo: 'folga' | 'ferias' | 'cobertura'; data_inicio: string; data_fim: string; motivo: string | null };
 type Aviso = { tipo: 'ok' | 'erro'; texto: string } | null;
@@ -38,7 +39,7 @@ export function Escalas() {
     async function buscar() {
       try {
         const [emp, exp, fer, exc, mem, esc, inter, fol, st] = await Promise.all([
-          supabase.from('empresas').select('nome, fuso, capacidade_padrao, prazo_resposta_seg, carteira_ativa, permitir_puxar_fila').eq('id', empresaId).maybeSingle(),
+          supabase.from('empresas').select('nome, fuso, tema, capacidade_padrao, prazo_resposta_seg, carteira_ativa, permitir_puxar_fila').eq('id', empresaId).maybeSingle(),
           supabase.from('calendario_expediente').select('dia_semana, abre, fecha').eq('empresa_id', empresaId),
           supabase.from('calendario_feriados').select('id, nome, mes, dia, pascoa_offset').eq('empresa_id', empresaId).order('mes', { nullsFirst: false }).order('dia'),
           supabase.from('calendario_excecoes').select('data, tipo, abre, fecha, motivo').eq('empresa_id', empresaId).order('data'),
@@ -51,6 +52,7 @@ export function Escalas() {
         if (!ativo) return;
         if (emp.error || !emp.data) return setAviso({ tipo: 'erro', texto: 'Não foi possível carregar a empresa.' });
         setConfig(emp.data as Config);
+        definirTemaDaEmpresa((emp.data as Config).tema);
         setStatus((st.data as StatusExpediente | null) ?? null);
         setLoja(semana(exp.data ?? []));
         setFeriados((fer.data ?? []) as Feriado[]);
@@ -139,9 +141,23 @@ export function Escalas() {
   return (
     <main className="pagina">
       <Topo voltar />
-      <h1>Escalas e distribuição <span className="discreto">· {config.nome}</span></h1>
+      <h1>Configurações da loja <span className="discreto">· {config.nome}</span></h1>
       {status && <p className={`etiqueta-status ${status.aberta ? 'aberta' : 'fechada'}`}>{descreverExpediente(status, config.fuso)}</p>}
       {aviso && <p role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={aviso.tipo === 'erro' ? 'erro' : 'sucesso'}>{aviso.texto}</p>}
+
+      <section className="bloco">
+        <h2>Tema da empresa</h2>
+        <p className="discreto">Vale para toda a equipe. Cada pessoa ainda pode escolher o próprio tema no topo da tela.</p>
+        <div className="temas">
+          {TEMAS.map((t) => (
+            <button key={t} type="button" data-tema={t} className={`amostra-tema ${config.tema === t ? 'ativo' : ''}`} aria-pressed={config.tema === t}
+              onClick={() => void executar(supabase.rpc('definir_tema_empresa', { p_empresa: empresaId, p_tema: t }), `Tema ${ROTULO_TEMA[t]} aplicado.`)}>
+              <span className="amostra-cores"><i /><i /><i /></span>
+              <strong>{ROTULO_TEMA[t]}</strong>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className="bloco">
         <h2>Expediente da loja</h2>

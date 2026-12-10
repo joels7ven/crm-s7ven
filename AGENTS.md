@@ -56,5 +56,8 @@ npm run build
 - **P2 · Escalas e distribuição: código pronto em 10/12/2026, não aplicado** (ver `docs/runbooks/P2-escalas-distribuicao.md`).
   - `status_expediente` é a única fonte de horário. Distribuição, fila, prazo de 5 min e transferência no banco.
   - Ativação junto com a P3 (lote P2+P3, em teste). GRANT e relógio (pg_cron) ficam em migrations separadas.
-- **Próximo:** P3 · Resposta pela caixa.
+- **P3 · Resposta pela caixa: código pronto em 10/12/2026, não aplicado** (ver `docs/runbooks/P3-resposta-caixa.md`).
+  - Outbox `envios` + edge function `enviar-mensagem` (direto à WAHA, R-15), bloqueio após transferência, notas internas com @menção, pausa da IA (`ia_pode_responder`).
+  - Temas visuais (claro, grafite, s7ven): padrão da empresa + escolha pessoal (R-16).
+- **Próximo:** ativação do lote P2+P3 em teste; depois PWA com push e P4 · Virada da IA.
 - **Deploy de edge functions:** o Claude publica pelo conector do Supabase e confere que a função está no ar. O código fica em `supabase/functions/`.

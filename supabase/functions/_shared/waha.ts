@@ -155,3 +155,16 @@ export function iguaisTempoConstante(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i += 1) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return dif === 0;
 }
+
+/**
+ * Id da mensagem devolvido pelo POST /api/sendText, no mesmo formato do webhook ("true_<chat>_<id>").
+ * Cada motor da WAHA responde de um jeito; sem id confiável volta null e o banco vincula pelo texto.
+ */
+export function idDoEnvio(resposta: unknown): string | null {
+  const r = obj(resposta);
+  const direto = r.id;
+  if (typeof direto === 'string' && /^(true|false)_.+_.+/.test(direto)) return direto;
+  const serializado = txt(obj(direto)._serialized);
+  if (/^(true|false)_.+_.+/.test(serializado)) return serializado;
+  return null;
+}

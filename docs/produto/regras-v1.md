@@ -25,6 +25,8 @@ Cada regra tem um código (R-xx) para ser citada em commits, testes e relatório
 - **R-12** Segredos de canal (tokens, chaves) ficam nos secrets do Supabase ou nas credenciais do n8n. O banco guarda só uma **referência** ao segredo.
 - **R-13** Mensagem interna (nota, @menção, chat interno) nunca é enviada ao cliente e fica em tabela separada das mensagens do canal.
 - **R-14** Resposta enviada pelo celular no número da loja é gravada como "resposta pelo celular", sem autor, e pausa a IA na conversa.
+- **R-15** Mensagem do vendedor sai pela *outbox* (`envios`) e é entregue pela edge function `enviar-mensagem` direto à WAHA do canal (decisão da P3: um salto a menos que o n8n, mesma chave do canal). Cada tentativa é reivindicada uma única vez; falha por demora só pode ser reenviada se a mensagem não apareceu no webhook.
+- **R-16** Tema visual: cada empresa escolhe um tema padrão (Claro operacional, Grafite e âmbar, Família S7ven) e cada usuário pode trocar o seu.
 
 ## 3. Disponibilidade e distribuição
 

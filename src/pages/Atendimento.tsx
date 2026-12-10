@@ -157,16 +157,16 @@ export function PainelAtendimento({
   );
 }
 
-type Alerta = { id: number; atendimento_id: string | null; membro_id: string | null; criado_em: string };
+type Alerta = { id: number; tipo: 'atraso_primeira_resposta' | 'mencao'; membro_id: string | null; criado_em: string; detalhes: { autor_membro_id?: string; previa?: string } };
 
-/** Alertas de atraso para a gestão (R-25). */
+/** Avisos: atrasos de primeira resposta para a gestão (R-25) e @menções para quem foi mencionado. O banco filtra quem vê o quê. */
 export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: string; vendedores: { id: string; nome: string }[]; fuso: string }) {
   const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
     let ativo = true;
-    supabase.from('alertas').select('id, atendimento_id, membro_id, criado_em').eq('empresa_id', empresaId).is('lido_em', null)
+    supabase.from('alertas').select('id, tipo, membro_id, criado_em, detalhes').eq('empresa_id', empresaId).is('lido_em', null)
       .order('criado_em', { ascending: false }).limit(50).then(
         ({ data }) => {
           if (ativo) setAlertas((data ?? []) as Alerta[]);
@@ -186,11 +186,16 @@ export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: stri
   const hora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { timeZone: fuso, hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
   return (
     <details className="alertas" open>
-      <summary>⚠ {alertas.length === 1 ? '1 atraso de primeira resposta' : `${alertas.length} atrasos de primeira resposta`}</summary>
+      <summary>⚠ {alertas.length === 1 ? '1 aviso' : `${alertas.length} avisos`}</summary>
       <ul>
         {alertas.map((a) => (
           <li key={a.id} className="linha">
-            <span>{hora(a.criado_em)} · {vendedores.find((v) => v.id === a.membro_id)?.nome ?? 'Vendedor'} passou do prazo</span>
+            <span>
+              {hora(a.criado_em)} ·{' '}
+              {a.tipo === 'mencao'
+                ? `${vendedores.find((v) => v.id === a.detalhes.autor_membro_id)?.nome ?? 'Alguém'} mencionou ${vendedores.find((v) => v.id === a.membro_id)?.nome ?? 'você'}: “${a.detalhes.previa ?? ''}”`
+                : `${vendedores.find((v) => v.id === a.membro_id)?.nome ?? 'Vendedor'} passou do prazo da primeira resposta`}
+            </span>
             <button className="link" onClick={() => void supabase.rpc('marcar_alerta_lido', { p_alerta: a.id }).then(() => setVersao((v) => v + 1), () => undefined)}>
               Marcar como visto
             </button>
@@ -198,5 +203,163 @@ export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: stri
         ))}
       </ul>
     </details>
+  );
+}
+
+export type Envio = {
+  id: string;
+  conversa_id: string;
+  autor_membro_id: string;
+  texto: string;
+  status: 'pendente' | 'enviando' | 'enviado' | 'falhou' | 'bloqueado';
+  erro: string | null;
+  criado_em: string;
+};
+export const CAMPOS_ENVIO = 'id, conversa_id, autor_membro_id, texto, status, erro, criado_em';
+
+export type Nota = { id: string; conversa_id: string; autor_membro_id: string; texto: string; mencoes: string[]; criado_em: string };
+export const CAMPOS_NOTA = 'id, conversa_id, autor_membro_id, texto, mencoes, criado_em';
+
+export const ROTULO_ENVIO: Record<Envio['status'], string> = {
+  pendente: 'na fila de envio',
+  enviando: 'enviando…',
+  enviado: 'enviado',
+  falhou: 'não enviado',
+  bloqueado: 'bloqueado: o atendimento mudou de responsável',
+};
+
+/** Dispara a entrega de um envio já gravado no banco (a função confere tudo de novo). */
+export async function entregar(envioId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke('enviar-mensagem', { body: { envio_id: envioId } });
+    if (error) {
+      const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      return (corpo as { erro?: string } | null)?.erro ?? 'Não foi possível enviar. Tente reenviar.';
+    }
+    return (data as { ok?: boolean; erro?: string })?.ok === false ? ((data as { erro?: string }).erro ?? 'Falha no envio.') : null;
+  } catch {
+    return 'Sem conexão. Tente reenviar.';
+  }
+}
+
+export async function reenviar(envioId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('reenviar_mensagem', { p_envio: envioId });
+  if (error) return mensagemDeErro(error);
+  if ((data as { status?: string })?.status !== 'pendente') return null;
+  return entregar(envioId);
+}
+
+function lerRascunho(chave: string): string {
+  try {
+    return window.localStorage.getItem(chave) ?? '';
+  } catch {
+    return '';
+  }
+}
+function gravarRascunho(chave: string, texto: string) {
+  try {
+    if (texto) window.localStorage.setItem(chave, texto);
+    else window.localStorage.removeItem(chave);
+  } catch {
+    /* sem armazenamento: o rascunho fica só na tela */
+  }
+}
+
+/** Caixa de texto da conversa: mensagem ao cliente (só o responsável, R-24) ou nota interna com @menção (R-13). */
+export function Compositor({
+  conversaId, atendimento, membroId, equipe, onMudou,
+}: {
+  conversaId: string;
+  atendimento: Atendimento | null;
+  membroId: string | null;
+  equipe: { id: string; nome: string }[];
+  onMudou: () => void;
+}) {
+  const chaveRascunho = `cc-rascunho-${conversaId}`;
+  const meu = Boolean(atendimento?.responsavel_id && atendimento.responsavel_id === membroId
+    && (atendimento.status === 'em_atendimento' || atendimento.status === 'aguardando_cliente'));
+  const [modo, setModo] = useState<'mensagem' | 'nota'>(meu ? 'mensagem' : 'nota');
+  const [texto, setTexto] = useState(() => lerRascunho(chaveRascunho));
+  const [mencoes, setMencoes] = useState<string[]>([]);
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const responsavel = equipe.find((m) => m.id === atendimento?.responsavel_id)?.nome;
+  const bloqueado = modo === 'mensagem' && !meu;
+
+  function mudarTexto(v: string) {
+    setTexto(v);
+    if (modo === 'mensagem') gravarRascunho(chaveRascunho, v);
+  }
+
+  async function enviar() {
+    const conteudo = texto.trim();
+    if (!conteudo || ocupado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      if (modo === 'nota') {
+        const { error } = await supabase.rpc('criar_nota', { p_conversa: conversaId, p_texto: conteudo, p_mencoes: mencoes });
+        if (error) return setErro(mensagemDeErro(error));
+        setTexto('');
+        setMencoes([]);
+        return;
+      }
+      if (!atendimento) return;
+      const { data, error } = await supabase.rpc('enviar_mensagem', {
+        p_atendimento: atendimento.id, p_versao: atendimento.versao, p_texto: conteudo, p_chave: crypto.randomUUID(),
+      });
+      if (error) return setErro(mensagemDeErro(error));
+      setTexto('');
+      gravarRascunho(chaveRascunho, '');
+      const falha = await entregar((data as { envio_id: string }).envio_id);
+      if (falha) setErro(falha);
+    } finally {
+      setOcupado(false);
+      onMudou();
+    }
+  }
+
+  return (
+    <div className={`compositor ${modo === 'nota' ? 'nota' : ''}`}>
+      <div className="filtros" role="tablist" aria-label="Tipo de texto">
+        <button role="tab" aria-selected={modo === 'mensagem'} className={`filtro ${modo === 'mensagem' ? 'ativo' : ''}`} onClick={() => setModo('mensagem')}>Mensagem ao cliente</button>
+        <button role="tab" aria-selected={modo === 'nota'} className={`filtro ${modo === 'nota' ? 'ativo' : ''}`} onClick={() => setModo('nota')}>Nota interna</button>
+      </div>
+      {bloqueado && (
+        <p className="bloqueio" role="status">
+          {responsavel ? `Esta conversa está com ${responsavel}.` : 'Esta conversa não está com você.'} O envio está bloqueado; seu rascunho fica guardado.
+        </p>
+      )}
+      <textarea
+        aria-label={modo === 'nota' ? 'Nota interna (não vai para o cliente)' : 'Mensagem ao cliente'}
+        placeholder={modo === 'nota' ? 'Nota para a equipe. O cliente não vê.' : 'Escreva a resposta… (Enter envia, Shift+Enter quebra linha)'}
+        value={texto}
+        onChange={(e) => mudarTexto(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            if (!bloqueado) void enviar();
+          }
+        }}
+      />
+      {modo === 'nota' && (
+        <div className="mencoes" aria-label="Mencionar">
+          <span className="discreto">Avisar:</span>
+          {equipe.filter((m) => m.id !== membroId).map((m) => (
+            <label key={m.id}>
+              <input type="checkbox" checked={mencoes.includes(m.id)}
+                onChange={(e) => setMencoes((atual) => (e.target.checked ? [...atual, m.id] : atual.filter((x) => x !== m.id)))} />
+              @{m.nome}
+            </label>
+          ))}
+        </div>
+      )}
+      <div className="linha">
+        {erro ? <span role="alert" className="erro">{erro}</span> : <span />}
+        <button disabled={ocupado || bloqueado || !texto.trim()} onClick={() => void enviar()}>
+          {modo === 'nota' ? 'Salvar nota' : 'Enviar'}
+        </button>
+      </div>
+    </div>
   );
 }

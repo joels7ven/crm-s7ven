@@ -54,3 +54,24 @@ select public.encaminhar_atendimento(
 ```
 
 `status`: `em_atendimento` (já tem vendedor), `fila` ou `fora_expediente`. O n8n não decide vendedor nem prazo (R-34).
+
+## Edge function `enviar-mensagem` (P3)
+
+Chamada pelo app logado, depois de `enviar_mensagem` gravar o envio. Não recebe texto: só o id.
+
+```
+POST /functions/v1/enviar-mensagem   Authorization: Bearer <token do usuário>
+{ "envio_id": "<uuid>" }
+→ 200 { ok: true, status: "enviado" }          (ou status atual, se já foi reivindicado)
+→ 409 { ok: false, erro, motivo }               bloqueado | outro_autor | canal_desativado | sem_destino
+→ 502 { ok: false, erro }                       a WAHA recusou ou não respondeu: envio fica "falhou" e pode ser reenviado
+```
+
+Para a WAHA: `POST <url_base>/api/sendText` com `X-Api-Key` (secret em `canais.segredo_api_ref`) e
+`{ session, chatId, text, linkPreview: true }`. O destino é o telefone (`@c.us`) do contato; sem telefone, o LID.
+
+## RPC `ia_pode_responder` (P3, usada pela IA a partir da P4)
+
+`select public.ia_pode_responder(p_conversa uuid)` com a chave secreta →
+`{ "pode": true }` ou `{ "pode": false, "motivo": "atendimento_humano" | "resposta_pelo_celular", "ate"? }`.
+A pausa depois de resposta pelo celular dura `empresas.pausa_ia_celular_min` (padrão 120 min).

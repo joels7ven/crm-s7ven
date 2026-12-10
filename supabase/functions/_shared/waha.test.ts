@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extensaoDoMime, iguaisTempoConstante, idApagado, jidCanonico, normalizarMensagem, urlMidiaNoCanal } from './waha';
+import { extensaoDoMime, iguaisTempoConstante, idApagado, idDoEnvio, jidCanonico, normalizarMensagem, urlMidiaNoCanal } from './waha';
 
 // Formato real do GOWS (2026.10.1), com dados fictícios.
 const recebida = {
@@ -101,5 +101,17 @@ describe('mídia e segurança', () => {
     expect(iguaisTempoConstante('abc', 'abc')).toBe(true);
     expect(iguaisTempoConstante('abc', 'abd')).toBe(false);
     expect(iguaisTempoConstante('abc', 'ab')).toBe(false);
+  });
+});
+
+describe('idDoEnvio', () => {
+  it('aceita id em texto ou serializado, no formato do webhook', () => {
+    expect(idDoEnvio({ id: 'true_556599000001@c.us_3EB0AA' })).toBe('true_556599000001@c.us_3EB0AA');
+    expect(idDoEnvio({ id: { _serialized: 'true_255315052380346@lid_3EB0BB' } })).toBe('true_255315052380346@lid_3EB0BB');
+  });
+  it('sem id confiável volta null (o banco vincula pelo texto)', () => {
+    expect(idDoEnvio({ key: { id: '3EB0CC' } })).toBeNull();
+    expect(idDoEnvio({ id: '3EB0CC' })).toBeNull();
+    expect(idDoEnvio(null)).toBeNull();
   });
 });
