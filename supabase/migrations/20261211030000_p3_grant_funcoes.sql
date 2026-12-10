@@ -5,3 +5,4 @@ grant execute on function public.reenviar_mensagem(uuid) to authenticated;
 grant execute on function public.criar_nota(uuid, text, uuid[]) to authenticated;
 grant execute on function public.definir_tema_empresa(uuid, text) to authenticated;
 grant execute on function public.definir_meu_tema(text) to authenticated;
+grant execute on function public.ensaio_mensagem_cliente(uuid, text, text, text) to authenticated;

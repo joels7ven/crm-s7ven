@@ -5,6 +5,7 @@
 //    responsável e versão e bloqueia quem perdeu o atendimento.
 // 3) Manda à WAHA do canal (POST /api/sendText) com a chave do secret em canais.segredo_api_ref (R-12).
 // 4) Devolve o resultado ao banco (enviado com o id da WAHA, ou falhou com o motivo para reenviar).
+// Canal `simulado` (ensaio): não chama a WAHA; confirma na hora ou falha de propósito com #falha.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { idDoEnvio } from '../_shared/waha.ts';
 
@@ -64,7 +65,7 @@ Deno.serve(async (req) => {
     console.error('canal_reivindicar_envio', erroAlvo.message);
     return responder(500, { ok: false, erro: 'Não foi possível preparar o envio.' });
   }
-  const a = alvo as { ok: boolean; motivo?: string; texto?: string; chat_id?: string; sessao?: string; url_base?: string; segredo_api_ref?: string };
+  const a = alvo as { ok: boolean; motivo?: string; tipo?: string; texto?: string; chat_id?: string; sessao?: string; url_base?: string; segredo_api_ref?: string };
   if (!a.ok) {
     const motivo = a.motivo ?? '';
     if (motivo.startsWith('status_')) return responder(200, { ok: true, status: motivo.slice(7), repetido: true });
@@ -75,6 +76,16 @@ Deno.serve(async (req) => {
     const { error } = await banco.rpc('canal_concluir_envio', { p_envio: envioId, p_ok: ok, p_id_externo: idExterno, p_erro: erro });
     if (error) console.error('canal_concluir_envio', error.message);
   };
+
+  // Canal de ensaio: nada sai para o WhatsApp. "#falha" no texto simula uma falha para treinar o reenvio.
+  if (a.tipo === 'simulado') {
+    if ((a.texto ?? '').includes('#falha')) {
+      await concluir(false, null, 'Falha simulada (ensaio). Tire o #falha e reenvie.');
+      return responder(502, { ok: false, erro: 'Falha simulada (ensaio).' });
+    }
+    await concluir(true, `true_${a.chat_id}_SIM${crypto.randomUUID().replaceAll('-', '')}`, null);
+    return responder(200, { ok: true, status: 'enviado', simulado: true });
+  }
 
   const chaveApi = Deno.env.get(a.segredo_api_ref ?? '');
   if (!chaveApi) {

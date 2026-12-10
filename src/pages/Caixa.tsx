@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { ROTULO_ORIGEM, formatarMomento, formatarTelefone, nomeDoContato, type Origem } from '../lib/caixa';
 import { ROTULO_ATENDIMENTO, descreverExpediente, type StatusExpediente } from '../lib/escalas';
 import {
-  AlertasGestao, CAMPOS_ATENDIMENTO, CAMPOS_ENVIO, CAMPOS_NOTA, Compositor, PainelAtendimento, PresencaVendedor, ROTULO_ENVIO, reenviar,
+  AlertasGestao, CAMPOS_ATENDIMENTO, EnsaioCliente, CAMPOS_ENVIO, CAMPOS_NOTA, Compositor, PainelAtendimento, PresencaVendedor, ROTULO_ENVIO, reenviar,
   type Atendimento, type Envio, type Nota,
 } from './Atendimento';
 import { definirTemaDaEmpresa } from '../lib/tema';
@@ -238,6 +238,7 @@ export function Caixa() {
         {eu?.papel === 'vendedor' && <PresencaVendedor empresaId={empresaId} membroId={eu.id} />}
       </div>
       <AlertasGestao empresaId={empresaId} vendedores={equipe} fuso={fuso} />
+      {souGestao && <EnsaioCliente empresaId={empresaId} />}
       {erro && <p role="alert" className="erro">{erro}</p>}
       <div className={`caixa ${aberta ? 'com-conversa' : ''}`}>
         <aside className="caixa-lista" aria-label="Conversas">

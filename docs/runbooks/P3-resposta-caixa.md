@@ -6,7 +6,8 @@
 | Arquivo | Conteúdo |
 |---|---|
 | `20261211010000_p3_resposta_caixa.sql` | Outbox `envios` (chave do app = sem duplicar; reivindicação única = sem envio em dobro), vínculo com o webhook (por id ou pelo texto), resposta pelo celular conta como resposta humana e pausa a IA, `ia_pode_responder`, notas internas com @menção (aviso em `alertas`), origem `vendedor`, tema da empresa e pessoal. |
-| `20261211010100_p3_grant_funcoes.sql` | GRANT de `enviar_mensagem`, `reenviar_mensagem`, `criar_nota`, `definir_tema_empresa`, `definir_meu_tema`. **Só depois do deploy.** |
+| `20261211020000_p3_ensaio.sql` | Canal do tipo `simulado` e `ensaio_mensagem_cliente` (admin/gestor criam mensagens de clientes fictícios). |
+| `20261211030000_p3_grant_funcoes.sql` | GRANT de `enviar_mensagem`, `reenviar_mensagem`, `criar_nota`, `definir_tema_empresa`, `definir_meu_tema`, `ensaio_mensagem_cliente`. **Só depois do deploy.** |
 | `supabase/functions/enviar-mensagem` | Confere a sessão, reivindica o envio, manda à WAHA (`/api/sendText`, 20 s de limite), devolve o resultado. |
 
 Telas: caixa de texto (mensagem ou nota interna com @menção), rascunho guardado por conversa, aviso de bloqueio quando o atendimento muda de dono, balões de envio pendente/falhou com **Reenviar**, avisos de @menção, seletor de tema no topo e tema da empresa em Configurações.
@@ -26,3 +27,42 @@ O envio humano vai pela edge function direto à WAHA, e não pelo n8n como dizia
 4. Empresa de teste com canal WAHA de teste (número que não seja o da EP) e dois vendedores de treino.
 5. Joel: push + Implantar. Claude: GRANTs (`p2_grant_funcoes`, `p3_grant_funcoes`), smoke como admin, gestor e vendedor.
 6. Ensaio: encaminhar conversas fictícias, responder, transferir, falhar e reenviar; depois ligar o relógio (`p2_relogio`).
+
+## 10/12/2026 23:39–23:47 UTC — banco do lote P2+P3 aplicado (Claude, conector do Supabase)
+
+Decisão do Joel: ensaio só com conversas simuladas (sem número de teste por enquanto).
+
+### Linha de base antes (23:39)
+- usuários 3 · empresas 1 · membros 2 · contatos 22 (md5 `b1d193bb…`) · conversas 22 · mensagens 525 · auditoria 12
+- Políticas de leitura: `contatos_ler`, `conversas_ler`, `mensagens_ler` (só admin/gestor). Sem pg_cron e sem pg_net.
+
+### Aplicado
+| Versão | Arquivo | Resultado |
+|---|---|---|
+| 20261210220000 | `p2_calendario_escalas.sql` | ok, versão conciliada |
+| 20261210220100 | `p2_distribuicao.sql` | ok, versão conciliada |
+| 20261211010000 | `p3_resposta_caixa.sql` | ok, versão conciliada |
+| 20261211020000 | `p3_ensaio.sql` | ok, versão conciliada |
+| 20261210220200 / 20261211030000 | GRANTs | **NÃO aplicados.** Aguardam o deploy do frontend (R-74) |
+| 20261210220300 | `p2_relogio.sql` | **NÃO aplicado.** pg_cron precisa ser ligado antes (Database → Extensions) |
+
+- md5 do `prosrc` das **46 funções** novas igual ao dos arquivos (comparado com o banco de teste montado a partir das migrations).
+- Edge function `enviar-mensagem` v1 publicada (`verify_jwt = false`, a função confere a sessão). O pacote leva só a parte de `_shared/waha.ts` que ela usa (`idDoEnvio`).
+
+### Empresa de ensaio (dados fictícios)
+- Empresa **Ensaio Chat Closer** (`aeeddd9c-70c7-403c-b8ad-73c4b62cbfc6`), tema S7ven, aberta 24 h, distribuição sem atraso na abertura.
+- Membros: s7comunica@gmail.com (admin) e redepopmax@gmail.com (vendedor) — as mesmas contas que já estavam na EP.
+- Canal **WhatsApp de ensaio** do tipo `simulado` (`e4a477f4-634f-46cc-abad-dc16957f70f9`): nada sai para o WhatsApp.
+- Registro na auditoria (`empresa.criar`).
+
+### Ensaio dentro de transação desfeita
+Cliente fictício → atendimento distribuído ao vendedor (versão 1) → `enviar_mensagem` (pendente) → reivindicação (tipo `simulado`, destino `…@c.us`) → concluir (enviado) → `ia_pode_responder` = pausada (`atendimento_humano`) → 2 mensagens na conversa. Tudo desfeito no fim; a EP continuou com 0 atendimentos.
+
+### Linha de base depois (23:47)
+- EP: contatos 22 (md5 igual `b1d193bb…`), mensagens 525, atendimentos 0, envios 0. Todas as tabelas de `public` com RLS; nenhuma função executável por `anon`.
+- Alertas de segurança: os mesmos da P0/P1, mais um aviso informativo esperado (`distribuicao_ponteiro` sem política: ninguém lê pela API).
+
+### Próximos passos
+1. Joel: `git push` + Implantar no Easypanel.
+2. Claude: GRANTs (P2 e P3) e conferência como admin e vendedor.
+3. Joel: ligar a extensão **pg_cron** (Supabase → Database → Extensions). Claude: aplicar `p2_relogio.sql` (prazo de 5 min e fila).

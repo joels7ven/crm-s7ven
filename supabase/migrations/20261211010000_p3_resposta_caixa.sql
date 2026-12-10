@@ -356,7 +356,7 @@ begin
 
   update public.envios set status = 'enviando', tentativas = tentativas + 1, reivindicado_em = now(), erro = null
   where id = p_envio;
-  return jsonb_build_object('ok', true, 'texto', v_envio.texto, 'chat_id', v_chat, 'sessao', v_canal.sessao,
+  return jsonb_build_object('ok', true, 'tipo', v_canal.tipo, 'texto', v_envio.texto, 'chat_id', v_chat, 'sessao', v_canal.sessao,
                             'url_base', v_canal.url_base, 'segredo_api_ref', v_canal.segredo_api_ref);
 end;
 $$;

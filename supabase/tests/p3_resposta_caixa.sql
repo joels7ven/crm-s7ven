@@ -249,6 +249,32 @@ end $$;
 reset role;
 select teste.ok((select tema from public.perfis where id = '00000000-0000-0000-0000-0000000000a2') = 's7ven', 'vendedor escolhe o próprio tema');
 
+-- Canal de ensaio (simulado) --------------------------------------------------------
+insert into public.canais (id, empresa_id, tipo, nome, sessao, url_base, segredo_hmac_ref, segredo_api_ref) values
+  ('20000000-0000-0000-0000-0000000000e1', '10000000-0000-0000-0000-00000000000a', 'simulado', 'Ensaio', 'ensaio', 'https://simulado.local', 'SEM_HMAC', 'SEM_API');
+update public.presencas set ultimo_sinal_em = now(), pausa_ate = null;
+update public.membros set capacidade = 5 where papel = 'vendedor';
+select teste.entrar('00000000-0000-0000-0000-0000000000a3');
+set local role authenticated;
+select teste.ok((public.ensaio_mensagem_cliente('20000000-0000-0000-0000-0000000000e1', '+55 65 99000-0099', 'Cliente Teste', 'Quero ração de 15 kg') ->> 'status') = 'em_atendimento', 'gestor simula cliente e a conversa é distribuída');
+do $$
+begin
+  perform public.ensaio_mensagem_cliente('20000000-0000-0000-0000-00000000000a', '5565990000099', 'X', 'oi');
+  raise exception 'FALHOU: canal real não aceita simulação';
+exception when invalid_parameter_value then null;
+end $$;
+reset role;
+select teste.entrar('00000000-0000-0000-0000-0000000000a2');
+set local role authenticated;
+do $$
+begin
+  perform public.ensaio_mensagem_cliente('20000000-0000-0000-0000-0000000000e1', '5565990000098', 'X', 'oi');
+  raise exception 'FALHOU: vendedor não simula cliente';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+select teste.ok((select nome_whatsapp from public.contatos where telefone = '5565990000099') = 'Cliente Teste', 'contato fictício criado');
+
 -- Isolamento --------------------------------------------------------------------------
 select teste.entrar('00000000-0000-0000-0000-00000000000b');
 set local role authenticated;

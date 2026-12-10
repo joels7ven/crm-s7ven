@@ -363,3 +363,52 @@ export function Compositor({
     </div>
   );
 }
+
+/** Ensaio (canal simulado): a gestão manda mensagens de clientes fictícios, que entram na distribuição de verdade. */
+export function EnsaioCliente({ empresaId }: { empresaId: string }) {
+  const [canal, setCanal] = useState<string | null>(null);
+  const [telefone, setTelefone] = useState('5565990000001');
+  const [nome, setNome] = useState('Cliente de ensaio');
+  const [texto, setTexto] = useState('');
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    supabase.from('canais').select('id').eq('empresa_id', empresaId).eq('tipo', 'simulado').eq('ativo', true).limit(1).maybeSingle().then(
+      ({ data }) => {
+        if (ativo) setCanal((data?.id as string | undefined) ?? null);
+      },
+      () => undefined,
+    );
+    return () => {
+      ativo = false;
+    };
+  }, [empresaId]);
+
+  if (!canal) return null;
+  return (
+    <details className="ensaio">
+      <summary>Ensaio · simular mensagem de cliente</summary>
+      <p className="discreto">Nada sai para o WhatsApp neste canal. Escreva <code>#falha</code> numa resposta para treinar o reenvio.</p>
+      <form className="linha-form" onSubmit={(e) => {
+        e.preventDefault();
+        setAviso(null);
+        void supabase.rpc('ensaio_mensagem_cliente', { p_canal: canal, p_telefone: telefone, p_nome: nome, p_texto: texto }).then(
+          ({ data, error }) => {
+            if (error) return setAviso({ tipo: 'erro', texto: mensagemDeErro(error) });
+            const status = (data as { status?: StatusAtendimento }).status;
+            setAviso({ tipo: 'ok', texto: `Mensagem criada · ${status ? ROTULO_ATENDIMENTO[status] : ''}` });
+            setTexto('');
+          },
+          () => setAviso({ tipo: 'erro', texto: 'Não foi possível simular.' }),
+        );
+      }}>
+        <input aria-label="Telefone fictício" value={telefone} onChange={(e) => setTelefone(e.target.value)} className="curto" />
+        <input aria-label="Nome do cliente" value={nome} onChange={(e) => setNome(e.target.value)} className="curto" />
+        <input aria-label="Mensagem do cliente" placeholder="Ex.: Bom dia, tem ração de 15 kg?" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button type="submit" className="secundario" disabled={!texto.trim()}>Simular</button>
+        {aviso && <span role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={aviso.tipo === 'erro' ? 'erro' : 'sucesso'}>{aviso.texto}</span>}
+      </form>
+    </details>
+  );
+}

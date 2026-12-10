@@ -177,3 +177,5 @@ code, .mono { font-family: var(--fonte-mono); }
 .mencoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .mencoes label { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: 13px; }
 .mencoes input { height: auto; }
+.ensaio { background: var(--info-suave); border: 1px dashed var(--info); border-radius: var(--raio); padding: 8px 12px; margin-bottom: 16px; }
+.ensaio summary { color: var(--info); }
