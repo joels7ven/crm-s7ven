@@ -48,6 +48,48 @@ Módulo padrão, com recursos que fazem diferença para quem usa e para o client
 - **Retorno e recorrência:** revisão a cada 10.000 km, retorno em 30 dias, vacina anual. O sistema lembra e já oferece o horário.
 - Integração com Google Agenda do profissional (sentido único no início).
 
+### 2.2.1 Agendamento feito pela IA (SDR), com sinal por Pix
+Objetivo: **a IA faz a pré-conversão sozinha** (qualifica, agenda e cobra o sinal). O vendedor só entra quando agrega: o cliente recusa o sinal, tem uma dúvida que a IA não resolve ou é um caso de alto valor.
+
+Fluxo:
+1. O cliente diz que quer agendar. A IA confirma **serviço e cidade/unidade** (pergunta, ou deduz do DDD/endereço e confirma).
+2. A IA envia o **link de agendamento daquela unidade**. O link é **pessoal**: leva unidade, contato e conversa, expira (ex.: 24 h) e não serve para outra pessoa.
+3. A página (abre em qualquer navegador, com a marca, a razão social e o CNPJ da empresa) mostra **só os horários livres daquela unidade**, por dia, com o profissional ou recurso quando fizer sentido.
+4. O cliente escolhe → tela de confirmação: *"Você escolheu quarta, 17/12, às 14:00, em Tangará da Serra. Para confirmar, pague o sinal de R$ [VALOR] pelo Pix."* com a **política de remarcação e devolução** visível e um aceite.
+5. **Prosseguir** → o horário fica **segurado por 15 min** e é gerado um **Pix com vencimento** (QR Code + copia e cola) pelo gateway da empresa.
+6. O gateway avisa o pagamento → o agendamento fica **confirmado**, a IA manda a confirmação no WhatsApp e o horário entra na agenda da unidade. Sem pagamento em 15 min, o horário volta a ficar livre e a IA pergunta se ele quer tentar outro.
+7. Depois: lembretes, **remarcação pelo próprio link** dentro da regra, e devolução do sinal (Pix devolvido pelo gateway) quando a política permitir.
+
+Regras do sistema (não da IA):
+- Preço do sinal, política e horários vêm do banco. A IA nunca informa valor ou regra que não esteja cadastrada.
+- Um horário nunca é vendido duas vezes: a reserva é garantida no banco (trava por horário e recurso), como no "Culto da Virada".
+- Sinal **abatido do valor do serviço** quando a empresa quiser (reduz a resistência: "não é taxa, é parte do pagamento").
+
+### 2.2.2 Empresa com várias unidades (ex.: Ithera, ~30 cidades)
+- **Uma caixa só** de atendimento, **uma agenda por unidade** (cada uma com profissionais, salas, horários e feriados municipais próprios).
+- A IA identifica a unidade e usa as ferramentas *só daquela unidade*: os horários livres de 14:00 em Tangará não aparecem para quem é de Cuiabá.
+- Cidade sem unidade: oferecer a mais próxima ou registrar o interesse (dado útil para expansão).
+- Painel por unidade: agendamentos, sinais pagos, faltas, remarcações e conversão, com comparação entre cidades.
+
+### 2.2.3 Quando a IA chama um vendedor
+Gatilhos configuráveis:
+- o cliente **recusa o sinal** (depois de **uma** explicação breve da IA, sem insistência);
+- o cliente **pediu para falar com uma pessoa**;
+- dúvida que a IA não resolve com a base de conhecimento;
+- lead de alto valor ou caso especial definido pela empresa.
+
+O vendedor recebe uma **tarefa "ligar agora"**: cartão-resumo (o que o cliente quer, cidade, horário pretendido, objeção), prazo para ligar e **registro do resultado** (agendou, não atendeu, sem interesse, retornar em…). Vira indicador: quantos agendamentos a ligação recupera.
+
+Opção por empresa/serviço: **agendar sem sinal** com confirmação obrigatória 24 h antes (sem confirmação, o horário volta para a lista de espera).
+
+### 2.2.4 Cuidados e contraindicações
+- **Atrito do pagamento:** parte do público desiste ao ver cobrança (pessoas mais velhas, primeira compra, desconfiança de golpe no WhatsApp). Mitigação: página com marca, razão social, CNPJ e endereço; recebedor do Pix com o nome da empresa; domínio da empresa; sinal abatido; opção sem sinal e a ligação do vendedor como rede de segurança. **Medir** desistência na tela do Pix por unidade.
+- **Política clara antes de pagar:** prazo para remarcar, quando devolve, o que acontece na falta. A regra é da empresa e precisa estar escrita e aceita no checkout (consumidor e Código de Defesa do Consumidor). Validar o texto com o jurídico da empresa: a S7ven não define a política.
+- **Dados de saúde:** se o serviço envolve saúde, são dados sensíveis pela LGPD. A IA coleta só o necessário para agendar, e a ficha clínica fica fora do chat.
+- **Volume e canal:** uma operação de 30 cidades gera volume alto. Para isso, a **API oficial do WhatsApp (Cloud API)** deixa de ser opcional: a WAHA tem risco de bloqueio do número. A aprovação na Meta vira pré-requisito **para esse cliente**, quando ele entrar.
+- **A IA não negocia:** desconto, exceção de política ou devolução fora da regra vão sempre para um humano.
+- **Faltas não somem:** o sinal reduz, mas não zera. Os lembretes com botão e a lista de espera continuam necessários.
+
 ### 2.3 Motor de Orçamento e Proposta (serviços sob medida)
 - Coleta guiada pela IA (fotos, medidas, conta de luz, descrição).
 - **Orçamento montado pelo time** com modelos e itens do catálogo.
@@ -146,7 +188,7 @@ Cada nicho ganha um **pacote pronto**: prompt da IA, motivos de perda, modelo de
 |---|---|---|
 | **A · agora** | Piloto EP: P2 a P6 (escopo v1.1) **+ design system e redesenho de Caixa e Painel** | Em paralelo |
 | **B** | Catálogo e Pedido + Operação (reserva, Pix, separação por código de barras) | Base: planilha de estoque da EP já lida pelo n8n; serve à Droga Plus |
-| **C** | **Motor de Agenda** + pacotes oficina e clínica/estética | Primeiro nicho de serviços |
+| **C** | **Motor de Agenda** com SDR, sinal por Pix e várias unidades + pacotes oficina e clínica/estética | Referência de várias unidades: Ithera (~30 cidades). Para ela, a Cloud API do WhatsApp é pré-requisito |
 | **D** | Marketing (Meta/Instagram, agente analista, retorno por anúncio) | Usa os dados de venda das fases anteriores |
 | **E** | Orçamento e Proposta; Reserva e Ingresso | Reaproveita Agenda e Pedido |
 | **F** | Fiscal e conciliação de cartões via parceiros | Quando houver demanda e volume |
@@ -159,3 +201,5 @@ Cada nicho ganha um **pacote pronto**: prompt da IA, motivos de perda, modelo de
 - Emissor fiscal, gateway e conciliador parceiros: escolher na fase correspondente, comparando custo, API e cobertura da reforma tributária.
 - ERP prioritário para o conector (Bling, Tiny/Olist ou Omie), conforme a base de clientes.
 - Nome e marca final do produto (antes da landing page).
+- Política de sinal da Ithera (devolve? em que prazo? crédito para remarcar?): levantar com a empresa antes da fase C.
+- Gateway de Pix para o sinal (precisa de Pix com vencimento, aviso de pagamento e devolução por API).
