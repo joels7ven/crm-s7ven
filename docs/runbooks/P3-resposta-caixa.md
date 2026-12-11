@@ -89,3 +89,9 @@ Cliente fictício → atendimento distribuído ao vendedor (versão 1) → `envi
 - O atendimento chegou às 21:34:38 e o vendedor respondeu às 21:35:06 (28 s). O prazo de 5 min é para a **primeira resposta**; como houve resposta, não há alerta.
 - O relógio rodou todo minuto com sucesso.
 - O encerramento por inatividade (cliente sem responder → *Aguardando cliente* → lembrete em 24 h → encerra em 72 h) é da **P5** (escopo v1.1 §4). Hoje nada encerra sozinho.
+
+## 11/12/2026 ~22:15 UTC — ícone do canal (pedido do Joel)
+
+- Escopo v2 §3.9 (canal × origem de aquisição) e §3.10 (ensaio e teste em massa); regra R-17.
+- `20261211230000_p3_rede_canal.sql`: `canais.rede` e `conversas.rede` (copiado do canal na criação). Ícone do canal ao lado do horário na lista e no cabeçalho da conversa; o painel de ensaio escolhe entre os canais simulados.
+- **Pendente no banco de produção:** a aplicação pediu uma confirmação no conector do Supabase que ficou sem resposta; nada foi alterado. Depois: aplicar, conciliar versão e criar o canal simulado "Instagram de ensaio" na empresa de ensaio.

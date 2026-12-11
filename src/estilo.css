@@ -179,3 +179,8 @@ code, .mono { font-family: var(--fonte-mono); }
 .mencoes input { height: auto; }
 .ensaio { background: var(--info-suave); border: 1px dashed var(--info); border-radius: var(--raio); padding: 8px 12px; margin-bottom: 16px; }
 .ensaio summary { color: var(--info); }
+/* Canal da conversa (R-17): ícone sempre no mesmo lugar, colado ao horário */
+.canal-hora { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.icone-rede { display: inline-flex; align-items: center; gap: 6px; line-height: 0; }
+.icone-rede .discreto { line-height: 1.4; }
+.icone-rede svg { flex-shrink: 0; }

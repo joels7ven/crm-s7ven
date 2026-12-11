@@ -8,6 +8,7 @@ import {
   type Atendimento, type Envio, type Nota,
 } from './Atendimento';
 import { definirTemaDaEmpresa } from '../lib/tema';
+import { IconeRede } from './IconeRede';
 import { Topo } from './Topo';
 
 type Contato = { nome: string | null; nome_whatsapp: string | null; telefone: string | null };
@@ -17,6 +18,7 @@ type Conversa = {
   ultima_previa: string | null;
   ultima_origem: Origem | null;
   total_mensagens: number;
+  rede: string;
   contatos: Contato | null;
 };
 type Mensagem = {
@@ -36,7 +38,7 @@ type Mensagem = {
   autor_membro_id: string | null;
 };
 
-const CAMPOS_CONVERSA = 'id, ultima_mensagem_em, ultima_previa, ultima_origem, total_mensagens, contatos(nome, nome_whatsapp, telefone)';
+const CAMPOS_CONVERSA = 'id, ultima_mensagem_em, ultima_previa, ultima_origem, total_mensagens, rede, contatos(nome, nome_whatsapp, telefone)';
 const CAMPOS_MENSAGEM = 'id, conversa_id, direcao, origem, tipo, texto, midia_status, midia_path, midia_mime, midia_nome, midia_erro, apagada_em, enviada_em, autor_membro_id';
 
 type Filtro = 'todas' | 'minhas' | 'fila' | 'atendimento';
@@ -260,7 +262,10 @@ export function Caixa() {
                 <button className={`item-conversa ${c.id === aberta ? 'ativo' : ''}`} onClick={() => abrir(c.id)}>
                   <span className="linha-topo">
                     <strong>{nomeDoContato(c.contatos)}</strong>
-                    <span className="discreto">{formatarMomento(c.ultima_mensagem_em, fuso)}</span>
+                    <span className="canal-hora">
+                      <IconeRede rede={c.rede} />
+                      <span className="discreto">{formatarMomento(c.ultima_mensagem_em, fuso)}</span>
+                    </span>
                   </span>
                   <span className="previa">{c.ultima_origem && c.ultima_origem !== 'cliente' ? '↩ ' : ''}{c.ultima_previa}</span>
                   <EtiquetaAtendimento atendimento={atendimentos[c.id]} vendedores={souGestao ? vendedores : []} />
@@ -278,6 +283,7 @@ export function Caixa() {
                 <button className="link voltar-lista" onClick={() => abrir(null)}>← Conversas</button>
                 <strong>{nomeDoContato(conversaAberta.contatos)}</strong>
                 <span className="discreto">{formatarTelefone(conversaAberta.contatos?.telefone)}</span>
+                <IconeRede rede={conversaAberta.rede} comNome />
               </header>
               <PainelAtendimento atendimento={atendimentos[conversaAberta.id] ?? null} souGestao={souGestao} membroId={eu?.id ?? null}
                 vendedores={vendedores} onMudou={() => setRecarga((r) => r + 1)} />

@@ -5,6 +5,7 @@ import {
   type EstadoPresenca, type StatusAtendimento,
 } from '../lib/escalas';
 import { mensagemDeErro } from '../lib/texto';
+import { REDES, ehRede } from './IconeRede';
 
 export type Atendimento = {
   id: string;
@@ -375,6 +376,7 @@ export function Compositor({
 
 /** Ensaio (canal simulado): a gestão manda mensagens de clientes fictícios, que entram na distribuição de verdade. */
 export function EnsaioCliente({ empresaId }: { empresaId: string }) {
+  const [canais, setCanais] = useState<{ id: string; nome: string; rede: string }[]>([]);
   const [canal, setCanal] = useState<string | null>(null);
   const [telefone, setTelefone] = useState('5565990000001');
   const [nome, setNome] = useState('Cliente de ensaio');
@@ -383,9 +385,12 @@ export function EnsaioCliente({ empresaId }: { empresaId: string }) {
 
   useEffect(() => {
     let ativo = true;
-    supabase.from('canais').select('id').eq('empresa_id', empresaId).eq('tipo', 'simulado').eq('ativo', true).limit(1).maybeSingle().then(
+    supabase.from('canais').select('id, nome, rede').eq('empresa_id', empresaId).eq('tipo', 'simulado').eq('ativo', true).order('criado_em').then(
       ({ data }) => {
-        if (ativo) setCanal((data?.id as string | undefined) ?? null);
+        if (!ativo) return;
+        const lista = (data ?? []) as { id: string; nome: string; rede: string }[];
+        setCanais(lista);
+        setCanal(lista[0]?.id ?? null);
       },
       () => undefined,
     );
@@ -412,6 +417,11 @@ export function EnsaioCliente({ empresaId }: { empresaId: string }) {
           () => setAviso({ tipo: 'erro', texto: 'Não foi possível simular.' }),
         );
       }}>
+ {canais.length > 1 && (
+          <select aria-label="Canal do cliente" value={canal ?? ""} onChange={(e) => setCanal(e.target.value)}>
+            {canais.map((c) => <option key={c.id} value={c.id}>{REDES[ehRede(c.rede) ? c.rede : 'whatsapp'].nome} · {c.nome}</option>)}
+          </select>
+        )}
         <input aria-label="Telefone fictício" value={telefone} onChange={(e) => setTelefone(e.target.value)} className="curto" />
         <input aria-label="Nome do cliente" value={nome} onChange={(e) => setNome(e.target.value)} className="curto" />
         <input aria-label="Mensagem do cliente" placeholder="Ex.: Bom dia, tem ração de 15 kg?" value={texto} onChange={(e) => setTexto(e.target.value)} />

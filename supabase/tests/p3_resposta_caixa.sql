@@ -306,6 +306,14 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 select teste.ok((select nome_whatsapp from public.contatos where telefone = '5565990000099') = 'Cliente Teste', 'contato fictício criado');
+select teste.ok((select rede from public.conversas c join public.contatos ct on ct.id = c.contato_id where ct.telefone = '5565990000099') = 'whatsapp', 'conversa herda o canal (WhatsApp)');
+insert into public.canais (id, empresa_id, tipo, rede, nome, sessao, url_base, segredo_hmac_ref, segredo_api_ref) values
+  ('20000000-0000-0000-0000-0000000000e2', '10000000-0000-0000-0000-00000000000a', 'simulado', 'instagram', 'Instagram de ensaio', 'ensaio-ig', 'https://simulado.local', 'SEM_HMAC', 'SEM_API');
+select teste.entrar('00000000-0000-0000-0000-0000000000a3');
+set local role authenticated;
+select public.ensaio_mensagem_cliente('20000000-0000-0000-0000-0000000000e2', '5565990000097', 'Cliente do Direct', 'Vi no Instagram');
+reset role;
+select teste.ok((select c.rede from public.conversas c join public.contatos ct on ct.id = c.contato_id where ct.telefone = '5565990000097') = 'instagram', 'conversa do Instagram marcada como instagram');
 
 -- Isolamento --------------------------------------------------------------------------
 select teste.entrar('00000000-0000-0000-0000-00000000000b');

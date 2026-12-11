@@ -171,6 +171,32 @@ Objetivo: a gestão saber **todo dia** como cada closer atendeu, onde errou e o 
 
 ---
 
+### 3.9 Origem do cliente: canal e aquisição (pedido do Joel, 11/12/2026)
+Dois dados diferentes, guardados separados para não misturar métrica:
+
+| | O que responde | Exemplos | Onde fica |
+|---|---|---|---|
+| **Canal** | *Por onde* o cliente fala com a empresa | WhatsApp, Instagram Direct, Messenger, chat do site, e-mail, telefone | Em cada conversa (vem do canal cadastrado) |
+| **Origem de aquisição** | *O que trouxe* o cliente | Anúncio Meta (clique para WhatsApp/Direct), Google Ads, site, link de campanha, indicação, orgânico | **Primeiro contato** fica gravado no contato e nunca muda; cada nova conversa guarda o **último toque** |
+
+**Na tela:** ícone do canal em posição fixa, ao lado do horário, em toda conversa da lista e no cabeçalho da conversa aberta. A origem de aquisição aparece no cartão do contato.
+
+**Como a origem é capturada (do mais preciso ao mais simples):**
+1. **Anúncio Meta "clique para WhatsApp/Direct":** a mensagem chega com a referência do anúncio (id, título, link). Captura automática.
+2. **Google Ads, site e campanhas:** links rastreáveis do Chat Closer (`wa.me` com código curto na primeira mensagem, ou parâmetros UTM no site). O código é lido e removido da conversa.
+3. **Sem rastro:** a IA ou o vendedor pergunta "como nos conheceu?" e marca a origem (lista fixa por empresa).
+
+**Métricas no painel (3.7):** conversas, atendimentos, vendas e receita **por canal** e **por origem**; tempo de resposta por canal; com os gastos de anúncio importados (Meta e Google), **custo por conversa, custo por venda e retorno (ROAS)** por campanha e por anúncio.
+
+**Ordem:** ícone e campo de canal **já (P3)**; captura do anúncio Meta e marcação manual **na P4** (junto com a IA); links rastreáveis e importação de gastos **na fase D (Marketing)**; métricas no painel na **P6** e completas na fase D.
+
+### 3.10 Ensaio e teste em massa (antes de cada cliente entrar em produção)
+- Canal **simulado** por empresa (já existe na P3): a gestão cria clientes fictícios e a equipe atende sem nada sair para o WhatsApp.
+- **Teste em massa:** botão que gera N clientes (ex.: 20) de uma vez ou ao longo de alguns minutos, com mensagens variadas, em canais diferentes. Mostra ao fim: espera na fila, distribuição por vendedor, atrasos, falhas e reenvios.
+- **Etapa obrigatória** antes de cada virada para produção (a primeira: EP, na P4). Depois, um segundo nível opcional com números reais de teste.
+
+---
+
 ## 4. Nichos: onde o Chat Closer pode entrar
 
 Cada nicho ganha um **pacote pronto**: prompt da IA, motivos de perda, modelo de resultado, campos do contato, mensagens de pós-venda e indicadores.
@@ -213,7 +239,7 @@ Cada nicho ganha um **pacote pronto**: prompt da IA, motivos de perda, modelo de
 - **Escala fixa** de tamanhos, espaçamentos e raios. Estados de carregamento, vazio e erro desenhados para cada tela.
 - **Celular primeiro** para o vendedor e a operação. Computador para gestão.
 - **Velocidade percebida:** atalhos de teclado na caixa, respostas rápidas, nada de tela "pensando" sem aviso.
-- Direção visual escolhida pelo Joel entre 3 propostas (dez/2026) e registrada aqui depois da escolha.
+- **Três temas aprovados (dez/2026):** Claro operacional, Grafite e âmbar, Família S7ven. Cada empresa escolhe o padrão e cada usuário pode trocar o seu (R-16).
 
 ---
 

@@ -27,6 +27,7 @@ Cada regra tem um código (R-xx) para ser citada em commits, testes e relatório
 - **R-14** Resposta enviada pelo celular no número da loja é gravada como "resposta pelo celular", sem autor, e pausa a IA na conversa.
 - **R-15** Mensagem do vendedor sai pela *outbox* (`envios`) e é entregue pela edge function `enviar-mensagem` direto à WAHA do canal (decisão da P3: um salto a menos que o n8n, mesma chave do canal). Cada tentativa é reivindicada uma única vez; falha por demora só pode ser reenviada se a mensagem não apareceu no webhook.
 - **R-16** Tema visual: cada empresa escolhe um tema padrão (Claro operacional, Grafite e âmbar, Família S7ven) e cada usuário pode trocar o seu.
+- **R-17** Canal (por onde o cliente fala) e origem de aquisição (o que o trouxe) são dados separados. O canal de cada conversa vem do canal cadastrado. A primeira origem do contato nunca é sobrescrita; cada conversa guarda o último toque.
 
 ## 3. Disponibilidade e distribuição
 
