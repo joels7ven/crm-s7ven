@@ -94,4 +94,4 @@ Cliente fictício → atendimento distribuído ao vendedor (versão 1) → `envi
 
 - Escopo v2 §3.9 (canal × origem de aquisição) e §3.10 (ensaio e teste em massa); regra R-17.
 - `20261211230000_p3_rede_canal.sql`: `canais.rede` e `conversas.rede` (copiado do canal na criação). Ícone do canal ao lado do horário na lista e no cabeçalho da conversa; o painel de ensaio escolhe entre os canais simulados.
-- **Pendente no banco de produção:** a aplicação pediu uma confirmação no conector do Supabase que ficou sem resposta; nada foi alterado. Depois: aplicar, conciliar versão e criar o canal simulado "Instagram de ensaio" na empresa de ensaio.
+- 11/12 ~23:45 UTC, com o ok do Joel: migration aplicada e conciliada (`20261211230000`); md5 de `conversa_rede_do_canal` igual ao arquivo; as 40 conversas existentes ficaram como `whatsapp`. Criado o canal simulado **Instagram de ensaio** (rede `instagram`) na empresa de ensaio, com registro na auditoria.
