@@ -77,3 +77,15 @@ Cliente fictício → atendimento distribuído ao vendedor (versão 1) → `envi
   - admin (s7comunica): ensaio aberto e distribuindo; simula cliente → `em_atendimento`; continua vendo as 38 conversas da EP.
   - relógio manual: 0 alertas, 0 transferências (nada pendente).
 - A EP segue sem atendimentos: a distribuição só vale para ela quando a IA passar a encaminhar (P4).
+
+## 11/12/2026 ~22:00 UTC — ajustes do primeiro ensaio do Joel
+
+**1. "#falha" não deixava reenviar.** O reenvio manda o mesmo texto, e o canal simulado falhava toda vez que via "#falha".
+- Agora o canal simulado falha só na **primeira tentativa**; o Reenviar passa.
+- Novo botão **Editar** na mensagem que falhou (ou foi bloqueada): ela sai da conversa e o texto volta para a caixa de escrita (`descartar_envio`, status `descartado`). Mensagem já enviada não é editável.
+- Migration `20261211220000_p3_editar_falha.sql` aplicada e conciliada; md5 de `descartar_envio` e `canal_reivindicar_envio` iguais ao arquivo. Edge function `enviar-mensagem` v2. O GRANT de `descartar_envio` foi junto (só o autor consegue usar; o botão aparece após o deploy).
+
+**2. "Encerramento após 5 minutos" não apareceu.** Conferido no banco: não é falha.
+- O atendimento chegou às 21:34:38 e o vendedor respondeu às 21:35:06 (28 s). O prazo de 5 min é para a **primeira resposta**; como houve resposta, não há alerta.
+- O relógio rodou todo minuto com sucesso.
+- O encerramento por inatividade (cliente sem responder → *Aguardando cliente* → lembrete em 24 h → encerra em 72 h) é da **P5** (escopo v1.1 §4). Hoje nada encerra sozinho.

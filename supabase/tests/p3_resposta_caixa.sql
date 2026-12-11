@@ -137,6 +137,38 @@ select teste.ok((public.canal_reivindicar_envio((select id from e where n = 3), 
 select public.canal_concluir_envio((select id from e where n = 3), true, 'true_556599000001@c.us_CCC3');
 select teste.ok((select tentativas from public.envios where id = (select id from e where n = 3)) = 2, 'duas tentativas registradas');
 
+-- Editar uma mensagem que falhou: sai da conversa e o texto volta para a caixa
+select teste.entrar('00000000-0000-0000-0000-0000000000a2');
+set local role authenticated;
+select public.enviar_mensagem(
+  (select id from public.atendimentos where conversa_id = '50000000-0000-0000-0000-000000000001'),
+  (select versao from public.atendimentos where conversa_id = '50000000-0000-0000-0000-000000000001'),
+  'Olá #falha', '60000000-0000-0000-0000-000000000006');
+reset role;
+insert into e select 6, id from public.envios where chave = '60000000-0000-0000-0000-000000000006';
+select teste.ok((public.canal_reivindicar_envio((select id from e where n = 6), '00000000-0000-0000-0000-0000000000a2') ->> 'tentativa')::int = 1, 'entrega informa a tentativa');
+select public.canal_concluir_envio((select id from e where n = 6), false, null, 'Falha simulada');
+select teste.entrar('00000000-0000-0000-0000-0000000000a4');
+set local role authenticated;
+do $$
+begin
+  perform public.descartar_envio((select id from public.envios where chave = '60000000-0000-0000-0000-000000000006'));
+  raise exception 'FALHOU: outro vendedor não edita';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+select teste.entrar('00000000-0000-0000-0000-0000000000a2');
+set local role authenticated;
+select teste.ok((public.descartar_envio((select id from public.envios where chave = '60000000-0000-0000-0000-000000000006')) ->> 'texto') = 'Olá #falha', 'autor leva o texto de volta para editar');
+do $$
+begin
+  perform public.descartar_envio((select id from public.envios where chave = '60000000-0000-0000-0000-000000000001'));
+  raise exception 'FALHOU: enviada não pode ser descartada';
+exception when invalid_parameter_value then null;
+end $$;
+reset role;
+select teste.ok((select status from public.envios where id = (select id from e where n = 6)) = 'descartado', 'envio descartado');
+
 -- Falha por demora, mas a WAHA entregou: o webhook corrige e não há reenvio em dobro
 select teste.entrar('00000000-0000-0000-0000-0000000000a2');
 set local role authenticated;

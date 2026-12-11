@@ -211,7 +211,7 @@ export type Envio = {
   conversa_id: string;
   autor_membro_id: string;
   texto: string;
-  status: 'pendente' | 'enviando' | 'enviado' | 'falhou' | 'bloqueado';
+  status: 'pendente' | 'enviando' | 'enviado' | 'falhou' | 'bloqueado' | 'descartado';
   erro: string | null;
   criado_em: string;
 };
@@ -226,6 +226,7 @@ export const ROTULO_ENVIO: Record<Envio['status'], string> = {
   enviado: 'enviado',
   falhou: 'não enviado',
   bloqueado: 'bloqueado: o atendimento mudou de responsável',
+  descartado: 'levada de volta para edição',
 };
 
 /** Dispara a entrega de um envio já gravado no banco (a função confere tudo de novo). */
@@ -247,6 +248,14 @@ export async function reenviar(envioId: string): Promise<string | null> {
   if (error) return mensagemDeErro(error);
   if ((data as { status?: string })?.status !== 'pendente') return null;
   return entregar(envioId);
+}
+
+/** Tira a mensagem que falhou da conversa e devolve o texto para a caixa de edição. */
+export async function editarEnvio(envio: Envio): Promise<string | null> {
+  const { error } = await supabase.rpc('descartar_envio', { p_envio: envio.id });
+  if (error) return mensagemDeErro(error);
+  gravarRascunho(`cc-rascunho-${envio.conversa_id}`, envio.texto);
+  return null;
 }
 
 function lerRascunho(chave: string): string {

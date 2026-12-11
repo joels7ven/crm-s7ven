@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { ROTULO_ORIGEM, formatarMomento, formatarTelefone, nomeDoContato, type Origem } from '../lib/caixa';
 import { ROTULO_ATENDIMENTO, descreverExpediente, type StatusExpediente } from '../lib/escalas';
 import {
-  AlertasGestao, CAMPOS_ATENDIMENTO, EnsaioCliente, CAMPOS_ENVIO, CAMPOS_NOTA, Compositor, PainelAtendimento, PresencaVendedor, ROTULO_ENVIO, reenviar,
+  AlertasGestao, CAMPOS_ATENDIMENTO, EnsaioCliente, CAMPOS_ENVIO, CAMPOS_NOTA, Compositor, PainelAtendimento, PresencaVendedor, ROTULO_ENVIO, editarEnvio, reenviar,
   type Atendimento, type Envio, type Nota,
 } from './Atendimento';
 import { definirTemaDaEmpresa } from '../lib/tema';
@@ -50,6 +50,7 @@ export function Caixa() {
   const [envios, setEnvios] = useState<Envio[]>([]);
   const [notas, setNotas] = useState<Nota[]>([]);
   const [recargaConversa, setRecargaConversa] = useState(0);
+  const [versaoRascunho, setVersaoRascunho] = useState(0);
   const [atendimentos, setAtendimentos] = useState<Record<string, Atendimento>>({});
   const [expediente, setExpediente] = useState<StatusExpediente | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('todas');
@@ -156,7 +157,7 @@ export function Caixa() {
       },
     );
     Promise.all([
-      supabase.from('envios').select(CAMPOS_ENVIO).eq('conversa_id', aberta).neq('status', 'enviado').order('criado_em'),
+      supabase.from('envios').select(CAMPOS_ENVIO).eq('conversa_id', aberta).not('status', 'in', '(enviado,descartado)').order('criado_em'),
       supabase.from('notas_internas').select(CAMPOS_NOTA).eq('conversa_id', aberta).order('criado_em').limit(200),
     ]).then(
       ([e, n]) => {
@@ -171,7 +172,7 @@ export function Caixa() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'envios', filter: `conversa_id=eq.${aberta}` }, (mudanca) => {
         const novo = mudanca.new as Envio;
         if (!novo?.id) return;
-        setEnvios((atual) => [...atual.filter((x) => x.id !== novo.id), ...(novo.status === 'enviado' ? [] : [novo])]
+        setEnvios((atual) => [...atual.filter((x) => x.id !== novo.id), ...(novo.status === 'enviado' || novo.status === 'descartado' ? [] : [novo])]
           .sort((a, b) => a.criado_em.localeCompare(b.criado_em)));
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notas_internas', filter: `conversa_id=eq.${aberta}` }, (mudanca) => {
@@ -291,17 +292,26 @@ export function Caixa() {
                     <span className={`status-envio ${e.status === 'falhou' || e.status === 'bloqueado' ? 'erro' : 'discreto'}`}>
                       {ROTULO_ENVIO[e.status]}{e.erro && e.status === 'falhou' ? ` · ${e.erro}` : ''}
                     </span>
-                    {e.status === 'falhou' && e.autor_membro_id === eu?.id && (
-                      <button className="link" onClick={() => void reenviar(e.id).then((falha) => {
-                        if (falha) setErro(falha);
-                        setRecargaConversa((r) => r + 1);
-                      })}>Reenviar</button>
+                    {(e.status === 'falhou' || e.status === 'bloqueado') && e.autor_membro_id === eu?.id && (
+                      <span className="acoes">
+                        {e.status === 'falhou' && (
+                          <button className="link" onClick={() => void reenviar(e.id).then((falha) => {
+                            if (falha) setErro(falha);
+                            setRecargaConversa((r) => r + 1);
+                          })}>Reenviar</button>
+                        )}
+                        <button className="link" onClick={() => void editarEnvio(e).then((falha) => {
+                          if (falha) setErro(falha);
+                          setVersaoRascunho((v) => v + 1);
+                          setRecargaConversa((r) => r + 1);
+                        })}>Editar</button>
+                      </span>
                     )}
                   </article>
                 ))}
                 <div ref={fim} />
               </div>
-              <Compositor key={conversaAberta.id} conversaId={conversaAberta.id} atendimento={atendimentos[conversaAberta.id] ?? null}
+              <Compositor key={`${conversaAberta.id}-${versaoRascunho}`} conversaId={conversaAberta.id} atendimento={atendimentos[conversaAberta.id] ?? null}
                 membroId={eu?.id ?? null} equipe={equipe} onMudou={() => setRecargaConversa((r) => r + 1)} />
             </>
           )}
