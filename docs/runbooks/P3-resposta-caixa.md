@@ -66,3 +66,14 @@ Cliente fictício → atendimento distribuído ao vendedor (versão 1) → `envi
 1. Joel: `git push` + Implantar no Easypanel.
 2. Claude: GRANTs (P2 e P3) e conferência como admin e vendedor.
 3. Joel: ligar a extensão **pg_cron** (Supabase → Database → Extensions). Claude: aplicar `p2_relogio.sql` (prazo de 5 min e fila).
+
+## 11/12/2026 21:27 UTC — liberação e relógio (Claude)
+
+- Joel: push até `8789ba8` + Implantar; pg_cron 1.6.4 ligado.
+- Aplicados e conciliados: `20261210220200_p2_grant_funcoes`, `20261211030000_p3_grant_funcoes`, `20261210220300_p2_relogio`.
+- Relógio `p2-processar-prazos` (`* * * * *`) ativo; primeira execução 21:28 UTC com sucesso.
+- Conferência como usuário logado, dentro de transação desfeita:
+  - vendedor (redepopmax): fica Disponível; vê **0** conversas e **0** mensagens da EP; vê o atendimento do ensaio; envia (pendente); cria nota; troca o próprio tema; **não** consegue simular cliente.
+  - admin (s7comunica): ensaio aberto e distribuindo; simula cliente → `em_atendimento`; continua vendo as 38 conversas da EP.
+  - relógio manual: 0 alertas, 0 transferências (nada pendente).
+- A EP segue sem atendimentos: a distribuição só vale para ela quando a IA passar a encaminhar (P4).
