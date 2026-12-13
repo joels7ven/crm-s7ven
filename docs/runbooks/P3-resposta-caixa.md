@@ -94,4 +94,16 @@ Cliente fictício → atendimento distribuído ao vendedor (versão 1) → `envi
 
 - Escopo v2 §3.9 (canal × origem de aquisição) e §3.10 (ensaio e teste em massa); regra R-17.
 - `20261211230000_p3_rede_canal.sql`: `canais.rede` e `conversas.rede` (copiado do canal na criação). Ícone do canal ao lado do horário na lista e no cabeçalho da conversa; o painel de ensaio escolhe entre os canais simulados.
-- 11/12 ~23:45 UTC, com o ok do Joel: migration aplicada e conciliada (`20261211230000`); md5 de `conversa_rede_do_canal` igual ao arquivo; as 40 conversas existentes ficaram como `whatsapp`. Criado o canal simulado **Instagram de ensaio** (rede `instagram`) na empresa de ensaio, com registro na auditoria.
+- **Pendente no banco de produção:** a aplicação pediu uma confirmação no conector do Supabase que ficou sem resposta; nada foi alterado. Depois: aplicar, conciliar versão e criar o canal simulado "Instagram de ensaio" na empresa de ensaio.
+
+## 13/12/2026 — ajustes do segundo ensaio do Joel
+
+**"Para onde foi o João?"** Conferido no banco: não se perdeu.
+- O painel de ensaio vinha com o telefone fictício fixo (5565990000001), o mesmo usado antes para o "Mário". Mesmo número = mesmo cliente, então o João entrou como uma **segunda conversa do Mário, pelo Instagram** ("Bom dia, tem ração pra cachorro?", 08:31).
+- Às 08:31 o vendedor estava disponível só na EP (a disponibilidade é por empresa). A conversa ficou na fila e foi atribuída às 08:36, quando ele abriu a Caixa do ensaio. Nesse intervalo, a gestão não recebia nenhum aviso.
+
+**Correções**
+- O painel de ensaio gera um **telefone fictício novo** a cada cliente simulado.
+- A caixa de texto abre sempre em **Mensagem ao cliente** (antes abria em Nota interna quando a conversa ainda não estava com o vendedor).
+- O vendedor entra na Caixa já no filtro **Minhas**.
+- **Fila sem vendedor:** se um cliente esperar mais que o prazo de resposta (5 min) na fila com a loja aberta e ninguém disponível, a gestão recebe um aviso único e pode atribuir na mão pelo filtro "Na fila" (Transferir para um vendedor). Migration `20261213130000_p3_aviso_fila.sql` aplicada e conciliada; md5 de `processar_prazos` igual ao arquivo.

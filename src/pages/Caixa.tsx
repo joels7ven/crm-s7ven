@@ -56,6 +56,7 @@ export function Caixa() {
   const [atendimentos, setAtendimentos] = useState<Record<string, Atendimento>>({});
   const [expediente, setExpediente] = useState<StatusExpediente | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('todas');
+  const filtroDefinido = useRef(false);
   const [recarga, setRecarga] = useState(0);
   const [fuso, setFuso] = useState('America/Cuiaba');
   const [nomeEmpresa, setNomeEmpresa] = useState('');
@@ -85,6 +86,10 @@ export function Caixa() {
         const lista_membros = membros.data ?? [];
         const meu = lista_membros.find((m) => m.usuario_id === usuario.user?.id);
         setEu(meu ? { id: meu.id as string, papel: meu.papel as string } : null);
+        if (!filtroDefinido.current) {
+          filtroDefinido.current = true;
+          if (meu?.papel === 'vendedor') setFiltro('minhas');
+        }
         const doVendedor = lista_membros.filter((m) => m.papel === 'vendedor');
         const perfis = lista_membros.length
           ? await supabase.from('perfis').select('id, nome, email').in('id', lista_membros.map((m) => m.usuario_id as string))

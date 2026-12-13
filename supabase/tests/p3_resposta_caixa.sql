@@ -315,6 +315,23 @@ select public.ensaio_mensagem_cliente('20000000-0000-0000-0000-0000000000e2', '5
 reset role;
 select teste.ok((select c.rede from public.conversas c join public.contatos ct on ct.id = c.contato_id where ct.telefone = '5565990000097') = 'instagram', 'conversa do Instagram marcada como instagram');
 
+-- Fila sem vendedor: aviso à gestão uma vez, e a gestão atribui na mão -------------
+update public.presencas set online = false;
+select public.encaminhar_atendimento('50000000-0000-0000-0000-000000000003');
+select teste.ok((select status from public.atendimentos where conversa_id = '50000000-0000-0000-0000-000000000003' and status <> 'finalizado') = 'fila', 'sem ninguém disponível fica na fila');
+select public.processar_prazos(now() + interval '2 minutes');
+select teste.ok((select count(*) from public.alertas where tipo = 'fila_sem_vendedor') = 0, 'antes do prazo, sem aviso');
+select public.processar_prazos(now() + interval '6 minutes');
+select public.processar_prazos(now() + interval '7 minutes');
+select teste.ok((select count(*) from public.alertas where tipo = 'fila_sem_vendedor') = 1, 'fila parada avisa a gestão uma vez');
+select teste.entrar('00000000-0000-0000-0000-0000000000a3');
+set local role authenticated;
+select teste.ok((public.transferir_atendimento(
+  (select id from public.atendimentos where conversa_id = '50000000-0000-0000-0000-000000000003' and status <> 'finalizado'),
+  (select versao from public.atendimentos where conversa_id = '50000000-0000-0000-0000-000000000003' and status <> 'finalizado'),
+  '30000000-0000-0000-0000-000000000001') ->> 'status') = 'em_atendimento', 'gestor tira da fila e atribui a um vendedor');
+reset role;
+
 -- Isolamento --------------------------------------------------------------------------
 select teste.entrar('00000000-0000-0000-0000-00000000000b');
 set local role authenticated;

@@ -158,7 +158,7 @@ export function PainelAtendimento({
   );
 }
 
-type Alerta = { id: number; tipo: 'atraso_primeira_resposta' | 'mencao'; membro_id: string | null; criado_em: string; detalhes: { autor_membro_id?: string; previa?: string } };
+type Alerta = { id: number; tipo: 'atraso_primeira_resposta' | 'mencao' | 'fila_sem_vendedor'; membro_id: string | null; criado_em: string; detalhes: { autor_membro_id?: string; previa?: string; chegou_em?: string } };
 
 /** Avisos: atrasos de primeira resposta para a gestão (R-25) e @menções para quem foi mencionado. O banco filtra quem vê o quê. */
 export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: string; vendedores: { id: string; nome: string }[]; fuso: string }) {
@@ -195,7 +195,9 @@ export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: stri
               {hora(a.criado_em)} ·{' '}
               {a.tipo === 'mencao'
                 ? `${vendedores.find((v) => v.id === a.detalhes.autor_membro_id)?.nome ?? 'Alguém'} mencionou ${vendedores.find((v) => v.id === a.membro_id)?.nome ?? 'você'}: “${a.detalhes.previa ?? ''}”`
-                : `${vendedores.find((v) => v.id === a.membro_id)?.nome ?? 'Vendedor'} passou do prazo da primeira resposta`}
+                : a.tipo === 'fila_sem_vendedor'
+                  ? `Cliente na fila desde ${a.detalhes.chegou_em ? hora(a.detalhes.chegou_em) : '?'} sem vendedor disponível. Abra "Na fila" e transfira para alguém.`
+                  : `${vendedores.find((v) => v.id === a.membro_id)?.nome ?? 'Vendedor'} passou do prazo da primeira resposta`}
             </span>
             <button className="link" onClick={() => void supabase.rpc('marcar_alerta_lido', { p_alerta: a.id }).then(() => setVersao((v) => v + 1), () => undefined)}>
               Marcar como visto
@@ -288,7 +290,7 @@ export function Compositor({
   const chaveRascunho = `cc-rascunho-${conversaId}`;
   const meu = Boolean(atendimento?.responsavel_id && atendimento.responsavel_id === membroId
     && (atendimento.status === 'em_atendimento' || atendimento.status === 'aguardando_cliente'));
-  const [modo, setModo] = useState<'mensagem' | 'nota'>(meu ? 'mensagem' : 'nota');
+  const [modo, setModo] = useState<'mensagem' | 'nota'>('mensagem');
   const [texto, setTexto] = useState(() => lerRascunho(chaveRascunho));
   const [mencoes, setMencoes] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
@@ -374,11 +376,16 @@ export function Compositor({
   );
 }
 
+/** Número fictício novo a cada cliente simulado (mesmo número = mesmo cliente). */
+function telefoneFicticio(): string {
+  return `5565990${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`;
+}
+
 /** Ensaio (canal simulado): a gestão manda mensagens de clientes fictícios, que entram na distribuição de verdade. */
 export function EnsaioCliente({ empresaId }: { empresaId: string }) {
   const [canais, setCanais] = useState<{ id: string; nome: string; rede: string }[]>([]);
   const [canal, setCanal] = useState<string | null>(null);
-  const [telefone, setTelefone] = useState('5565990000001');
+  const [telefone, setTelefone] = useState(telefoneFicticio);
   const [nome, setNome] = useState('Cliente de ensaio');
   const [texto, setTexto] = useState('');
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
@@ -413,6 +420,7 @@ export function EnsaioCliente({ empresaId }: { empresaId: string }) {
             const status = (data as { status?: StatusAtendimento }).status;
             setAviso({ tipo: 'ok', texto: `Mensagem criada · ${status ? ROTULO_ATENDIMENTO[status] : ''}` });
             setTexto('');
+            setTelefone(telefoneFicticio());
           },
           () => setAviso({ tipo: 'erro', texto: 'Não foi possível simular.' }),
         );
