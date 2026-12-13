@@ -51,6 +51,8 @@ function aplicar() {
   if (typeof document === 'undefined') return;
   const tema = resolverTema(pessoal, daEmpresa);
   document.documentElement.dataset.tema = tema;
+  const cor = getComputedStyle(document.documentElement).getPropertyValue('--superficie').trim();
+  if (cor) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', cor);
   const id = `fontes-${tema}`;
   if (!document.getElementById(id)) {
     const link = document.createElement('link');

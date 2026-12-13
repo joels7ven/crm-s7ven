@@ -1,6 +1,22 @@
 import { useEffect, useState } from 'react';
 import { iniciais, ouvirAvisos, type Aviso } from '../lib/notificacoes';
 import { IconeRede } from './IconeRede';
+import { supabase } from '../lib/supabase';
+
+function AvatarAviso({ aviso }: { aviso: Aviso }) {
+  const [foto, setFoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (aviso.tipo === 'alerta' || aviso.rede !== 'whatsapp' || !aviso.conversaId) return;
+    let ativo = true;
+    void supabase.functions.invoke('foto-contato', { body: { conversa_id: aviso.conversaId } }).then(
+      ({ data, error }) => {
+        if (ativo && !error && typeof data?.foto === 'string' && data.foto.startsWith('https://')) setFoto(data.foto as string);
+      }, () => undefined);
+    return () => { ativo = false; };
+  }, [aviso.conversaId, aviso.rede, aviso.tipo]);
+  return foto ? <img className="aviso-foto" src={foto} alt="" referrerPolicy="no-referrer" onError={() => setFoto(null)} />
+    : <>{aviso.tipo === 'alerta' ? '⚠' : iniciais(aviso.nome)}</>;
+}
 
 /** Cartões de aviso no canto inferior direito (some em 7 s; clique abre a conversa). */
 export function AvisosNaTela({ onAbrir }: { onAbrir: (conversaId: string) => void }) {
@@ -25,7 +41,7 @@ export function AvisosNaTela({ onAbrir }: { onAbrir: (conversaId: string) => voi
             }}
           >
             <span className="aviso-avatar" aria-hidden="true">
-              {a.tipo === 'alerta' ? '⚠' : iniciais(a.nome)}
+              <AvatarAviso key={a.id} aviso={a} />
               {a.rede && <span className="aviso-rede"><IconeRede rede={a.rede} tamanho={16} /></span>}
             </span>
             <span className="aviso-textos">

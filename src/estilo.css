@@ -1,11 +1,11 @@
 /* Temas (P3): A · Claro operacional, B · Grafite e âmbar, C · Família S7ven. O app aplica data-tema no <html>. */
 :root, [data-tema='claro'] {
-  --fundo: var(--superficie-2); --superficie: #ffffff; --superficie-2: var(--superficie-2); --borda: #e2e8f0;
+  --fundo: var(--superficie-2); --superficie: #ffffff; --superficie-2: #f8fafc; --borda: #e2e8f0;
   --texto: #0f172a; --secundario: #64748b; --primaria: #3b3fd8; --primaria-hover: #2b2fb0;
   --primaria-suave: #eef0ff; --primaria-borda: #c7caff; --na-primaria: #ffffff;
-  --critico: #b91c1c; --critico-suave: var(--critico-suave); --sucesso: var(--sucesso); --sucesso-suave: var(--sucesso-suave);
-  --atencao: var(--atencao); --atencao-suave: var(--atencao-suave); --info: var(--info); --info-suave: var(--info-suave);
-  --neutro: var(--neutro); --neutro-suave: var(--neutro-suave); --alerta-borda: var(--alerta-borda); --alerta-fundo: var(--alerta-fundo); --alerta-texto: var(--alerta-texto);
+  --critico: #b91c1c; --critico-suave: #fef2f2; --sucesso: #166534; --sucesso-suave: #f0fdf4;
+  --atencao: #92400e; --atencao-suave: #fffbeb; --info: #075985; --info-suave: #f0f9ff;
+  --neutro: #475569; --neutro-suave: #f1f5f9; --alerta-borda: #fde68a; --alerta-fundo: #fffbeb; --alerta-texto: #92400e;
   --fonte-titulo: 'Inter Tight', system-ui, sans-serif; --fonte-texto: Inter, system-ui, sans-serif; --fonte-mono: ui-monospace, monospace;
   --raio: 12px; --raio-p: 8px;
   color-scheme: light;
@@ -179,6 +179,11 @@ code, .mono { font-family: var(--fonte-mono); }
 .mencoes input { height: auto; }
 .ensaio { background: var(--info-suave); border: 1px dashed var(--info); border-radius: var(--raio); padding: 8px 12px; margin-bottom: 16px; }
 .ensaio summary { color: var(--info); }
+.ensaio-massa { margin-top: 16px; border-top: 1px solid var(--info); padding-top: 12px; }
+.ensaio-massa fieldset { margin: 12px 0; border: 1px solid var(--info); border-radius: var(--raio); }
+.ensaio-massa fieldset label { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
+.ensaio-massa input[type="number"] { width: 90px; }
+.aviso-foto { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
 /* Canal da conversa (R-17): ícone sempre no mesmo lugar, colado ao horário */
 .canal-hora { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .icone-rede { display: inline-flex; align-items: center; gap: 6px; line-height: 0; }
