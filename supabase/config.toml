@@ -9,3 +9,9 @@ verify_jwt = false  # webhook da WAHA: a função confere a assinatura HMAC do c
 
 [functions.enviar-mensagem]
 verify_jwt = false  # chaves novas: a função confere o usuário no código
+
+[functions.enviar-push]
+verify_jwt = false  # chamada interna: PUSH_DISPATCH_TOKEN validado pela função
+
+[functions.foto-contato]
+verify_jwt = false  # confere sessão e lê conversa sob RLS antes de consultar a WAHA
