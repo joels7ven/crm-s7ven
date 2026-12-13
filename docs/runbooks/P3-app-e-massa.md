@@ -75,3 +75,8 @@ Validação automatizada: `npm run test:db`, `npm test`, `npm run lint` (zero av
 - Mudança: `enviar-push` v2 confere o token pelo banco (`push_token_confere`, migration `20261213190000_p3_push_token_vault.sql`, só `service_role`), comparando com o **mesmo** `push_dispatch_token` do Vault que o pg_net envia. O secret `PUSH_DISPATCH_TOKEN` deixou de ser usado.
 - Disparo de teste: passou da conferência do token e parou em **503 "Configuração incompleta"**: falta (ou está com outro nome) algum dos secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
 - O `push_dispatch_token` atual tem o tamanho da chave pública VAPID (que é pública). Trocar por um valor aleatório: regeração pelo banco bloqueada pelo modo automático; pedido ao Joel.
+
+## 13/12/2026 18:58 UTC — disparo do push funcionando (Claude)
+- Joel corrigiu os secrets VAPID e trocou o `push_dispatch_token` no Vault (novo valor, 62 caracteres, não é mais a chave pública).
+- `app.push_disparar()` e o cron `p3-enviar-push`: `net._http_response` 200 `{"processados":0}` a cada minuto.
+- `push_inscricoes` = 0 e `push_outbox` = 0: falta um aparelho ativar os avisos para o teste de ponta a ponta.
