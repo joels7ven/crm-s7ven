@@ -126,8 +126,7 @@ Quando o atendimento é **encerrado**, a IA manda ao cliente uma pesquisa curta,
 **Mensagens (texto-base, editável por empresa; `{nome}` = cliente, `{vendedor}` = primeiro nome de quem atendeu):**
 
 1. Pergunta:
-   > Oi, {nome}! Aqui é da {empresa}. 😊
-   > Você foi atendido(a) pelo(a) {vendedor}. Como foi o atendimento?
+   > Oi, {nome}! Você foi atendido(a) pelo(a) {vendedor}. Como foi o atendimento? 😊
    >
    > Responda com um número de 1 a 5:
    > 1 · Péssimo
@@ -142,11 +141,11 @@ Quando o atendimento é **encerrado**, a IA manda ao cliente uma pesquisa curta,
    > Se puder, conte o que aconteceu: pode escrever ou mandar um áudio. Vamos ouvir com atenção para melhorar.
 3. Resposta para nota **4 ou 5**:
    > Que bom, {nome}! Obrigado pela avaliação. 💚
-   > Se quiser, conte o que mais gostou: pode escrever ou mandar um áudio. Vamos repassar ao {vendedor}.
+   > Se quiser, conte o que mais gostou: pode escrever ou mandar um áudio.
 4. Depois do comentário (texto ou áudio):
    > Recebido! Muito obrigado por dedicar esse tempo. Estamos à disposição. 😊
 
-*(Ajustes em relação ao exemplo: "neutro" virou "regular", que soa mais natural para o cliente; a pergunta fica numa mensagem só, com a escala em lista; o pedido de áudio vem **depois** da nota e muda de tom conforme a nota; o comentário é opcional também para notas boas, para colher elogios.)*
+*(Ajustes em relação ao exemplo: "neutro" virou "regular", que soa mais natural para o cliente; a pergunta fica numa mensagem só, com a escala em lista; o pedido de áudio vem **depois** da nota e muda de tom conforme a nota; o comentário é opcional também para notas boas, para colher elogios. Revisão do Joel, 13/12: sem "aqui é da empresa" (o cliente já está falando com ela) e sem prometer repassar ao vendedor: a avaliação é da gestão, que decide o que compartilhar.)*
 
 **Regras:**
 - Uma pesquisa por atendimento encerrado **com contato real** (não envia quando o encerramento for "sem resposta do cliente", spam, número errado ou conversa só com robô).
@@ -157,7 +156,7 @@ Quando o atendimento é **encerrado**, a IA manda ao cliente uma pesquisa curta,
 - O áudio é **transcrito** e guardado junto com a nota (texto e arquivo).
 - Nota **1 ou 2** gera **alerta para a gestão** na hora, com a conversa e o comentário.
 - Cliente que responder "não quero" / "pare" sai da pesquisa (opt-out guardado no contato).
-- Nota e comentário entram no **Meu desempenho** do vendedor e no painel da gestão (média, distribuição 1–5, taxa de resposta) e alimentam o **agente de qualidade (3.8)**.
+- Nota e comentário vão para a **gestão** (painel: média, distribuição 1–5, taxa de resposta) e alimentam o **agente de qualidade (3.8)**. O vendedor vê a **média e a quantidade** das próprias notas no **Meu desempenho**; os comentários do cliente ficam só com a gestão, que decide o que compartilhar.
 
 **Quando:** junto com a **P5 · Conclusão e resultado** (precisa do encerramento) e da IA da **P4** (que conduz a conversa). Resultados nos painéis da **P6**.
 
