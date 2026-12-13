@@ -64,3 +64,8 @@ Validação automatizada: `npm run test:db`, `npm test`, `npm run lint` (zero av
   1. Joel: secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_TOKEN`; `VITE_VAPID_PUBLIC_KEY` no Easypanel; push + Implantar.
   2. Joel: ligar **pg_net**; criar no Vault `push_function_url` e `push_dispatch_token`.
   3. Claude: GRANTs `20261214030000` e `20261214030100` (depois do deploy) e `20261214050000_p3_relogio_push` (depois do item 2).
+
+## 13/12/2026 17:51 UTC — liberação (Claude)
+- Joel: secrets, pg_net 0.20.4, Vault (`push_function_url`, `push_dispatch_token`), push e deploy.
+- Aplicadas e conciliadas: `20261214030000_p3_grant_push`, `20261214030100_p3_grant_massa`, `20261214050000_p3_relogio_push` (job `p3-enviar-push` a cada minuto).
+- Disparo manual de teste: a função respondeu **401**. O `push_dispatch_token` do Vault tem 43 caracteres e não é o token de 64 gerado pelo PowerShell (provavelmente foi colada a chave privada VAPID). Correção pedida ao Joel: no Vault, trocar `push_dispatch_token` pelo mesmo valor do secret `PUSH_DISPATCH_TOKEN`. Até lá a fila de avisos só acumula (não perde nada).
