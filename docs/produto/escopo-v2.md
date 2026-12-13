@@ -120,6 +120,47 @@ Políticas, perguntas frequentes, catálogo e regras do nicho que alimentam a IA
 ### 3.4 Pós-venda e relacionamento
 Pesquisa 1–5 ligada a quem atendeu, **recompra prevista** (ex.: a ração acaba em 30 dias, lembrete no dia 25), aniversário, reativação de inativos, cobrança amigável.
 
+#### 3.4.1 Avaliação pós-atendimento (pedido da EP, 13/12/2026)
+Quando o atendimento é **encerrado**, a IA manda ao cliente uma pesquisa curta, com o nome de quem atendeu. A nota fica ligada ao atendimento e ao vendedor.
+
+**Mensagens (texto-base, editável por empresa; `{nome}` = cliente, `{vendedor}` = primeiro nome de quem atendeu):**
+
+1. Pergunta:
+   > Oi, {nome}! Aqui é da {empresa}. 😊
+   > Você foi atendido(a) pelo(a) {vendedor}. Como foi o atendimento?
+   >
+   > Responda com um número de 1 a 5:
+   > 1 · Péssimo
+   > 2 · Ruim
+   > 3 · Regular
+   > 4 · Bom
+   > 5 · Excelente
+   >
+   > Sua opinião nos ajuda a melhorar sempre.
+2. Resposta para nota **1, 2 ou 3**:
+   > Obrigado por avaliar, {nome}. Sentimos muito que não tenha sido como você esperava. 🙏
+   > Se puder, conte o que aconteceu: pode escrever ou mandar um áudio. Vamos ouvir com atenção para melhorar.
+3. Resposta para nota **4 ou 5**:
+   > Que bom, {nome}! Obrigado pela avaliação. 💚
+   > Se quiser, conte o que mais gostou: pode escrever ou mandar um áudio. Vamos repassar ao {vendedor}.
+4. Depois do comentário (texto ou áudio):
+   > Recebido! Muito obrigado por dedicar esse tempo. Estamos à disposição. 😊
+
+*(Ajustes em relação ao exemplo: "neutro" virou "regular", que soa mais natural para o cliente; a pergunta fica numa mensagem só, com a escala em lista; o pedido de áudio vem **depois** da nota e muda de tom conforme a nota; o comentário é opcional também para notas boas, para colher elogios.)*
+
+**Regras:**
+- Uma pesquisa por atendimento encerrado **com contato real** (não envia quando o encerramento for "sem resposta do cliente", spam, número errado ou conversa só com robô).
+- Envia **alguns minutos depois** do encerramento (padrão 10 min, configurável), só **dentro do expediente** da empresa; fora dele, na próxima abertura.
+- No máximo **uma pesquisa por cliente a cada 7 dias** (configurável), mesmo com vários atendimentos.
+- Aceita a nota escrita como número (1–5), por extenso ("cinco", "ótimo", "ruim") ou emoji de estrela; resposta que não dá para entender recebe **uma** nova pergunta curta; depois disso, a pesquisa fecha sem nota.
+- Prazo para responder: 24 h. Depois disso, mensagem do cliente volta a ser atendimento normal.
+- O áudio é **transcrito** e guardado junto com a nota (texto e arquivo).
+- Nota **1 ou 2** gera **alerta para a gestão** na hora, com a conversa e o comentário.
+- Cliente que responder "não quero" / "pare" sai da pesquisa (opt-out guardado no contato).
+- Nota e comentário entram no **Meu desempenho** do vendedor e no painel da gestão (média, distribuição 1–5, taxa de resposta) e alimentam o **agente de qualidade (3.8)**.
+
+**Quando:** junto com a **P5 · Conclusão e resultado** (precisa do encerramento) e da IA da **P4** (que conduz a conversa). Resultados nos painéis da **P6**.
+
 ### 3.5 Marketing e publicidade
 - Conexão com Instagram, Facebook, Meta Ads e Google Ads.
 - Calendário de conteúdo e agendamento de posts.
