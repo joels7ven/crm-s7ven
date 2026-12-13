@@ -43,3 +43,30 @@ IA responde antes do repasse · o cartão-resumo aparece · voltar para `link` r
 - 13/12/2026 ~14:10 UTC (Claude): migration `20261213150000_p4_ferramentas_ia.sql` aplicada e conciliada; md5 das 6 funções igual ao arquivo. EP continua em `modo_encaminhamento = link` (nada muda). `ia_situacao` testada com um contato real da EP: acha a conversa; como a EP **ainda não tem calendário** no Chat Closer, `loja_aberta` sai falso — cadastrar o calendário antes da virada.
 - Edge function `ia-ferramentas` v1 publicada. Responde 500 (`configuracao`) até o secret `IA_FERRAMENTAS_TOKEN` existir.
 - GRANT de `definir_modo_encaminhamento` para usuários logados **não** aplicado (não há tela ainda; a virada é feita pelo Claude/plataforma).
+
+## Ampliação pedida pelo Joel (13/12/2026) — PROPOSTA, aguarda o retorno dele
+
+### 1. Setores: Vendas e Financeiro (depois outros)
+- Cada atendimento passa a ter um **setor**. Cada pessoa da equipe atende um ou mais setores (Vendas, Financeiro).
+- A IA encaminha para **Vendas** ou **Financeiro** (mesma ferramenta, campo `setor`). Vendedor e gestão também transferem entre setores ("Transferir para o Financeiro").
+- A distribuição vale dentro do setor (Financeiro com uma pessoa só: recebe tudo; sem almoço, se assim configurado).
+- O Financeiro vê na Caixa **só o que é do setor dele** (R-43).
+
+### 2. Número próprio do Financeiro como segundo canal
+- O número do Financeiro vira uma **segunda sessão na WAHA** (mesmo servidor), cadastrada como canal "Financeiro EP" da mesma empresa. O WhatsApp no celular do Financeiro continua funcionando junto (a WAHA entra como aparelho conectado, igual ao WhatsApp Web).
+- Conversa que chega **direto no número do Financeiro** → setor Financeiro, sem IA (fornecedores, B2B, clientes que já têm o número).
+- Conversa que chega **pelo número da loja** e a IA transfere → setor Financeiro, e o Financeiro responde **pelo número da loja** (o cliente não troca de número).
+- **Uma Caixa só** para o Financeiro, com o ícone/nome do número em cada conversa ("Loja" ou "Financeiro") e filtro por número. A resposta sai sempre pelo número em que a conversa está.
+
+### 3. Assinatura de quem atende
+- Mensagem enviada pela Caixa sai com o nome em negrito na primeira linha:
+  `*Jozélio Ciríaco*` ↵ `Bom dia! Como posso te ajudar?`
+- Cada pessoa tem um **nome de exibição** (ex.: "Jozélio Ciríaco", "Financeiro EP", "Gustavo · Direção"). Liga/desliga por empresa.
+- A IA assina `*Atendimento EP*` (nome configurável por empresa). Se o cliente perguntar se é robô, a IA responde com sinceridade que é o atendimento automático da loja e que uma pessoa assume quando precisar.
+
+### 4. Gerente e Direção
+- **Gerente da loja** (papel gestor): vê tudo, transfere e ganha o botão **"Assumir conversa"** — vira o responsável e responde, com a assinatura dele; o vendedor anterior fica bloqueado de enviar (R-24) e é avisado.
+- **Direção** (Gustavo, Henrique): mesma capacidade. **Quando** entram fica como regra a definir com eles (ex.: só se mencionados numa nota, cliente pedir o dono, nota 1–2 na avaliação, pedido acima de X). A Caixa já terá o "Assumir"; a regra vira aviso automático depois.
+
+### Ordem proposta
+Fazer 1–4 **antes da virada**, para mudar o prompt da IA uma vez só (vendas e financeiro pela Caixa). Tarefa do Joel: conectar o número do Financeiro na WAHA (QR code) quando o canal estiver pronto.
