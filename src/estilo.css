@@ -184,3 +184,4 @@ code, .mono { font-family: var(--fonte-mono); }
 .icone-rede { display: inline-flex; align-items: center; gap: 6px; line-height: 0; }
 .icone-rede .discreto { line-height: 1.4; }
 .icone-rede svg { flex-shrink: 0; }
+.icone-rede img { flex-shrink: 0; object-fit: contain; }

@@ -1,4 +1,5 @@
-// Ícone do canal da conversa (R-17). Desenhos simples e próprios, na cor de cada canal; o nome aparece ao passar o mouse.
+// Ícone do canal da conversa (R-17). WhatsApp, Instagram, Messenger e site usam as imagens enviadas pelo Joel
+// (public/canais/*.webp, 96 px, fundo transparente); e-mail e telefone usam desenho próprio. O nome aparece ao passar o mouse.
 export type Rede = 'whatsapp' | 'instagram' | 'messenger' | 'site' | 'email' | 'telefone';
 
 export const REDES: Record<Rede, { nome: string; cor: string }> = {
@@ -29,16 +30,27 @@ const DESENHOS: Record<Rede, string> = {
   telefone: 'M8.2 4.5 10 8.3 8.6 9.7a10 10 0 0 0 5.7 5.7l1.4-1.4 3.8 1.8-.6 3a1.5 1.5 0 0 1-1.6 1.2C10.8 19.6 4.4 13.2 3.8 6.7a1.5 1.5 0 0 1 1.2-1.6l3.2-.6z',
 };
 
-/** Selo redondo na cor do canal, com o desenho em branco. Tamanho fixo para alinhar na lista. */
+const IMAGENS: Partial<Record<Rede, string>> = {
+  whatsapp: '/canais/whatsapp.webp',
+  instagram: '/canais/instagram.webp',
+  messenger: '/canais/messenger.webp',
+  site: '/canais/site.webp',
+};
+
+/** Ícone do canal em tamanho fixo, para alinhar na lista. */
 export function IconeRede({ rede, tamanho = 18, comNome = false }: { rede: string | null | undefined; tamanho?: number; comNome?: boolean }) {
   const r: Rede = ehRede(rede) ? rede : 'whatsapp';
   const { nome, cor } = REDES[r];
   return (
     <span className="icone-rede" title={nome}>
-      <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" role="img" aria-label={nome}>
-        <circle cx="12" cy="12" r="12" fill={cor} />
-        <g transform="translate(3.6 3.6) scale(0.7)"><path d={DESENHOS[r]} fill="#fff" fillRule="evenodd" /></g>
-      </svg>
+      {IMAGENS[r] ? (
+        <img src={IMAGENS[r]} width={tamanho} height={tamanho} alt={nome} draggable={false} />
+      ) : (
+        <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" role="img" aria-label={nome}>
+          <circle cx="12" cy="12" r="12" fill={cor} />
+          <g transform="translate(3.6 3.6) scale(0.7)"><path d={DESENHOS[r]} fill="#fff" fillRule="evenodd" /></g>
+        </svg>
+      )}
       {comNome && <span className="discreto">{nome}</span>}
     </span>
   );
