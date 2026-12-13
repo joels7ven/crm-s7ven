@@ -30,6 +30,7 @@ async function main() {
     password: 'postgres',
     port: porta,
     persistent: false,
+    initdbFlags: ['--encoding=UTF8', '--locale=C'],
     onLog: () => undefined,
     onError: () => undefined,
   });
@@ -44,13 +45,21 @@ async function main() {
       host: 'localhost', port: porta, user: 'postgres', password: 'postgres', database: 'crm_teste',
     });
     await cliente.connect();
+    cliente.on('notice', (aviso) => {
+      if (aviso.message?.startsWith('R-73 ')) console.log(aviso.message);
+    });
     try {
       for (const { nome, sql } of sqlDe(pastaShim)) {
         await cliente.query(sql);
         console.log(`shim       ${nome}`);
       }
       for (const { nome, sql } of sqlDe(pastaMigrations)) {
-        await cliente.query(sql);
+        try {
+          await cliente.query(sql);
+        } catch (erro) {
+          console.error(`FALHOU migration ${nome}: ${(erro as Error).message}`);
+          throw erro;
+        }
         console.log(`migration  ${nome}`);
       }
       // Rodar as migrations de novo não pode ser pré-requisito, mas a ordem e a sintaxe ficam validadas aqui.

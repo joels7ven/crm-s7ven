@@ -2,7 +2,7 @@
 // - Tela em foco: cartão dentro do app (canto inferior direito).
 // - Tela em segundo plano ou minimizada: notificação do sistema (Windows/macOS/Android), se o usuário permitiu.
 // - Título da aba ganha o contador "(3) Chat Closer" enquanto houver aviso não visto.
-// O app fechado (push em segundo plano) é a próxima etapa: service worker + Web Push.
+// Com push ativo, o service worker é o único responsável pelo aviso do sistema.
 
 export type Aviso = {
   id: string;
@@ -115,6 +115,7 @@ export function avisar(a: Aviso, aoClicar?: () => void) {
   if (emFoco) return;
   naoVistos += 1;
   atualizarTitulo();
+  if (ler('cc-push-ativo', 'nao') === 'sim') return;
   if (permissaoSistema() !== 'granted') return;
   try {
     const n = new Notification(a.titulo, {

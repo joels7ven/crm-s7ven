@@ -70,7 +70,7 @@ export function Caixa() {
   const [fuso, setFuso] = useState('America/Cuiaba');
   const [nomeEmpresa, setNomeEmpresa] = useState('');
   const [conversas, setConversas] = useState<Conversa[]>([]);
-  const [aberta, setAberta] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<string | null>(() => new URLSearchParams(window.location.search).get('conversa'));
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const [busca, setBusca] = useState('');
   const [erro, setErro] = useState<string | null>(null);

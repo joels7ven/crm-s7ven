@@ -7,6 +7,7 @@ import {
 import { mensagemDeErro } from '../lib/texto';
 import { REDES, ehRede } from './IconeRede';
 import { avisar } from '../lib/notificacoes';
+import { EnsaioMassa } from './EnsaioMassa';
 
 export type Atendimento = {
   id: string;
@@ -450,6 +451,7 @@ export function EnsaioCliente({ empresaId }: { empresaId: string }) {
         <button type="submit" className="secundario" disabled={!texto.trim()}>Simular</button>
         {aviso && <span role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={aviso.tipo === 'erro' ? 'erro' : 'sucesso'}>{aviso.texto}</span>}
       </form>
+      <EnsaioMassa key={empresaId} empresaId={empresaId} canais={canais} />
     </details>
   );
 }

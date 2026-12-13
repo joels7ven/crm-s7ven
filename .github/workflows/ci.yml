@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/app-e-massa]
   pull_request:
 
 jobs:
@@ -23,6 +23,10 @@ jobs:
       - run: npm test
       - run: npm run test:db
       - run: npm run build
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check --node-modules-dir=none supabase/functions/enviar-push/index.ts supabase/functions/foto-contato/index.ts supabase/functions/enviar-mensagem/index.ts supabase/functions/waha-entrada/index.ts supabase/functions/enviar-convite/index.ts
 
   docker:
     runs-on: ubuntu-latest

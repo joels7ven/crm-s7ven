@@ -12,3 +12,9 @@ verify_jwt = false  # chaves novas: a função confere o usuário no código
 
 [functions.ia-ferramentas]
 verify_jwt = false  # chamada pelo n8n com o cabeçalho x-chave-ia (secret IA_FERRAMENTAS_TOKEN)
+
+[functions.enviar-push]
+verify_jwt = false  # chamada interna: PUSH_DISPATCH_TOKEN validado pela função
+
+[functions.foto-contato]
+verify_jwt = false  # confere sessão e lê conversa sob RLS antes de consultar a WAHA
