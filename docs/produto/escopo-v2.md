@@ -235,6 +235,23 @@ Dois dados diferentes, guardados separados para não misturar métrica:
 - **Teste em massa:** botão que gera N clientes (ex.: 20) de uma vez ou ao longo de alguns minutos, com mensagens variadas, em canais diferentes. Mostra ao fim: espera na fila, distribuição por vendedor, atrasos, falhas e reenvios.
 - **Etapa obrigatória** antes de cada virada para produção (a primeira: EP, na P4). Depois, um segundo nível opcional com números reais de teste.
 
+### 3.11 Avisos de mensagem nova (cartão no canto da tela) — pedido do Joel, 13/12/2026
+Igual ao WhatsApp Business no computador: chega mensagem, sobe um cartão no canto inferior direito com avatar, nome, ícone do canal e o começo da mensagem. Clicar abre a conversa.
+
+| Situação | Quem recebe |
+|---|---|
+| Mensagem nova de cliente numa conversa **minha** | O vendedor responsável |
+| Conversa **entregue para mim** (distribuição, transferência ou fila) | O vendedor que recebeu |
+| Mensagem de cliente que está **na fila** | Admin e gestor |
+| Atraso de primeira resposta, fila sem vendedor | Admin e gestor |
+| @menção em nota interna | Quem foi mencionado |
+
+- **App aberto e em foco:** cartão dentro do app + som curto.
+- **App aberto em outra aba, minimizado ou atrás de outra janela:** notificação do sistema (Windows, macOS, Android), contador na aba "(3) Chat Closer" e som. Precisa que a pessoa clique uma vez em **"🔔 Ativar avisos"** no topo.
+- Som liga e desliga no mesmo botão. Avisos não aparecem para a conversa que já está aberta na frente da pessoa.
+- **Etapa 1 (feita em 13/12/2026):** tudo acima, com o Chat Closer aberto em alguma aba.
+- **Etapa 2 (junto com o app instalável, antes da virada da EP):** avisos com o app **fechado** (service worker + Web Push), no computador e no celular; foto de perfil do WhatsApp no avatar (a WAHA fornece) no lugar das iniciais.
+
 ---
 
 ## 4. Nichos: onde o Chat Closer pode entrar

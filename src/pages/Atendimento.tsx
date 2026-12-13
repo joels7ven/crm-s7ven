@@ -6,6 +6,7 @@ import {
 } from '../lib/escalas';
 import { mensagemDeErro } from '../lib/texto';
 import { REDES, ehRede } from './IconeRede';
+import { avisar } from '../lib/notificacoes';
 
 export type Atendimento = {
   id: string;
@@ -175,7 +176,20 @@ export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: stri
         () => undefined,
       );
     const canal = supabase.channel(`alertas-${empresaId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas', filter: `empresa_id=eq.${empresaId}` }, () => setVersao((v) => v + 1))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'alertas', filter: `empresa_id=eq.${empresaId}` }, (mudanca) => {
+        const a = mudanca.new as Alerta;
+        if (a?.id) {
+          avisar({
+            id: `alerta-${a.id}`,
+            tipo: a.tipo === 'mencao' ? 'mencao' : 'alerta',
+            titulo: a.tipo === 'mencao' ? 'Você foi mencionado' : a.tipo === 'fila_sem_vendedor' ? 'Cliente na fila sem vendedor' : 'Atraso na primeira resposta',
+            texto: a.tipo === 'mencao' ? (a.detalhes?.previa ?? 'Nova nota interna') : 'Abra os avisos na Caixa para ver.',
+            conversaId: (a.detalhes as { conversa_id?: string } | undefined)?.conversa_id,
+          });
+        }
+        setVersao((v) => v + 1);
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'alertas', filter: `empresa_id=eq.${empresaId}` }, () => setVersao((v) => v + 1))
       .subscribe();
     return () => {
       ativo = false;

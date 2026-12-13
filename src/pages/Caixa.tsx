@@ -9,6 +9,8 @@ import {
 } from './Atendimento';
 import { definirTemaDaEmpresa } from '../lib/tema';
 import { IconeRede } from './IconeRede';
+import { AvisosNaTela } from './AvisosNaTela';
+import { avisar, previaCurta } from '../lib/notificacoes';
 import { Topo } from './Topo';
 
 type Contato = { nome: string | null; nome_whatsapp: string | null; telefone: string | null };
@@ -57,6 +59,12 @@ export function Caixa() {
   const [expediente, setExpediente] = useState<StatusExpediente | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const filtroDefinido = useRef(false);
+  // Últimos valores para os avisos em tempo real (os ouvintes do Supabase são criados uma vez).
+  const refEu = useRef<{ id: string; papel: string } | null>(null);
+  const refAtendimentos = useRef<Record<string, Atendimento>>({});
+  const refConversas = useRef<Conversa[]>([]);
+  const refAberta = useRef<string | null>(null);
+  const refAbrir = useRef<(id: string) => void>(() => undefined);
   const [recarga, setRecarga] = useState(0);
   const [fuso, setFuso] = useState('America/Cuiaba');
   const [nomeEmpresa, setNomeEmpresa] = useState('');
@@ -124,6 +132,24 @@ export function Caixa() {
           ({ data }) => {
             if (!ativo || !data) return;
             const nova = data as unknown as Conversa;
+            const antes = refConversas.current.find((c) => c.id === nova.id);
+            const mensagemNova = nova.ultima_origem === 'cliente' && nova.ultima_mensagem_em !== antes?.ultima_mensagem_em;
+            if (mensagemNova) {
+              const a = refAtendimentos.current[nova.id];
+              const euAgora = refEu.current;
+              const minha = Boolean(euAgora && a?.responsavel_id === euAgora.id);
+              const esperando = a?.status === 'fila' || a?.status === 'fora_expediente';
+              const gestao = euAgora?.papel === 'admin' || euAgora?.papel === 'gestor';
+              const jaAberta = refAberta.current === nova.id && !document.hidden && document.hasFocus();
+              if ((minha || (gestao && esperando)) && !jaAberta) {
+                const nome = nomeDoContato(nova.contatos);
+                avisar(
+                  { id: `msg-${nova.id}-${nova.ultima_mensagem_em ?? ''}`, tipo: 'mensagem', titulo: nome, nome,
+                    texto: previaCurta(nova.ultima_previa), rede: nova.rede, conversaId: nova.id },
+                  () => refAbrir.current(nova.id),
+                );
+              }
+            }
             setConversas((atual) =>
               [nova, ...atual.filter((c) => c.id !== nova.id)].sort((a, b) =>
                 (b.ultima_mensagem_em ?? '').localeCompare(a.ultima_mensagem_em ?? '')),
@@ -135,6 +161,17 @@ export function Caixa() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'atendimentos', filter: `empresa_id=eq.${empresaId}` }, (mudanca) => {
         const a = mudanca.new as Atendimento;
         if (!a?.conversa_id) return;
+        const antes = refAtendimentos.current[a.conversa_id];
+        const euAgora = refEu.current;
+        if (euAgora && a.responsavel_id === euAgora.id && a.status === 'em_atendimento' && antes?.responsavel_id !== euAgora.id) {
+          const c = refConversas.current.find((x) => x.id === a.conversa_id);
+          const nome = nomeDoContato(c?.contatos ?? null);
+          avisar(
+            { id: `atr-${a.id}-${a.versao}`, tipo: 'nova_conversa', titulo: `Nova conversa: ${nome}`, nome,
+              texto: c?.ultima_previa ? previaCurta(c.ultima_previa) : 'Um cliente foi encaminhado para você.', rede: c?.rede, conversaId: a.conversa_id },
+            () => refAbrir.current(a.conversa_id),
+          );
+        }
         setAtendimentos((atual) => {
           const copia = { ...atual };
           if (a.status === 'finalizado') delete copia[a.conversa_id];
@@ -237,9 +274,22 @@ export function Caixa() {
     setAberta(id);
   }
 
+  // Mantém os valores atuais à mão para os avisos em tempo real.
+  useEffect(() => {
+    refEu.current = eu;
+    refAtendimentos.current = atendimentos;
+    refConversas.current = conversas;
+    refAberta.current = aberta;
+    refAbrir.current = (id: string) => {
+      setFiltro('todas');
+      abrir(id);
+    };
+  });
+
   return (
     <main className="pagina larga">
       <Topo voltar />
+      <AvisosNaTela onAbrir={(id) => refAbrir.current(id)} />
       <div className="cabecalho-caixa">
         <h1>Caixa {nomeEmpresa && <span className="discreto">· {nomeEmpresa}</span>}</h1>
         {expediente && <span className={`etiqueta-status ${expediente.aberta ? 'aberta' : 'fechada'}`}>{descreverExpediente(expediente, fuso)}</span>}

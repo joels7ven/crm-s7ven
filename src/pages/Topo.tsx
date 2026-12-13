@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { ROTULO_TEMA, TEMAS, definirTemaPessoal, ehTema, temaPessoalAtual } from '../lib/tema';
+import { definirSom, pedirPermissao, permissaoSistema, somLigado } from '../lib/notificacoes';
 
 export function Topo({ voltar }: { voltar?: boolean }) {
   const [tema, setTema] = useState<string>(temaPessoalAtual() ?? '');
+  const [permissao, setPermissao] = useState(permissaoSistema());
+  const [som, setSom] = useState(somLigado());
 
   // O tema pessoal fica no perfil (vale em qualquer aparelho).
   useEffect(() => {
@@ -40,6 +43,17 @@ export function Topo({ voltar }: { voltar?: boolean }) {
             {TEMAS.map((t) => <option key={t} value={t}>{ROTULO_TEMA[t]}</option>)}
           </select>
         </label>
+        {permissao === 'default' ? (
+          <button className="secundario botao-sino" onClick={() => void pedirPermissao().then(setPermissao)}
+            title="Mostrar avisos do Chat Closer no canto da tela, mesmo com outra janela aberta">🔔 Ativar avisos</button>
+        ) : (
+          <button className="secundario botao-sino" aria-pressed={som}
+            title={permissao === 'denied' ? 'Avisos do sistema bloqueados no navegador (libere no cadeado da barra de endereço). O som e os cartões no app continuam.' : 'Ligar ou desligar o som dos avisos'}
+            onClick={() => {
+              definirSom(!som);
+              setSom(!som);
+            }}>{som ? '🔔 Som ligado' : '🔕 Som desligado'}</button>
+        )}
         <button className="secundario" onClick={() => void supabase.auth.signOut()}>Sair</button>
       </nav>
     </header>

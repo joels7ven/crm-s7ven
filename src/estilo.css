@@ -185,3 +185,23 @@ code, .mono { font-family: var(--fonte-mono); }
 .icone-rede .discreto { line-height: 1.4; }
 .icone-rede svg { flex-shrink: 0; }
 .icone-rede img { flex-shrink: 0; object-fit: contain; }
+/* Avisos na tela (cartões no canto inferior direito) */
+.avisos-tela { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: grid; gap: 10px; width: min(360px, calc(100vw - 40px)); }
+.aviso-cartao { position: relative; display: flex; background: var(--superficie); color: var(--texto); border: 1px solid var(--borda); border-left: 4px solid var(--primaria);
+  border-radius: var(--raio); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); animation: aviso-sobe .22s ease-out; }
+.aviso-cartao.aviso-alerta { border-left-color: var(--atencao); }
+.aviso-cartao.aviso-mencao { border-left-color: var(--info); }
+.aviso-corpo { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 12px; align-items: center; padding: 12px 36px 12px 12px; width: 100%; }
+.aviso-corpo:focus-visible { outline: 2px solid var(--primaria); outline-offset: -2px; border-radius: var(--raio); }
+.aviso-avatar { position: relative; flex: 0 0 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primaria-suave); color: var(--primaria); font-family: var(--fonte-titulo); font-weight: 700; font-size: 15px; }
+.aviso-rede { position: absolute; right: -4px; bottom: -4px; line-height: 0; background: var(--superficie); border-radius: 50%; padding: 1px; }
+.aviso-textos { display: grid; gap: 2px; min-width: 0; }
+.aviso-textos strong { font-family: var(--fonte-titulo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aviso-textos span { color: var(--secundario); font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.aviso-fechar { position: absolute; top: 6px; right: 6px; all: unset; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; color: var(--secundario); font-size: 18px; border-radius: 6px; }
+.aviso-cartao .aviso-fechar { position: absolute; top: 6px; right: 6px; }
+.aviso-fechar:hover { background: var(--superficie-2); }
+@keyframes aviso-sobe { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .aviso-cartao { animation: none; } }
+.botao-sino { height: 36px; padding: 0 10px; }
