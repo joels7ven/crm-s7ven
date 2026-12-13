@@ -52,3 +52,15 @@ Validação automatizada: `npm run test:db`, `npm test`, `npm run lint` (zero av
 - Lint: **0 avisos**. Typecheck, build e `deno check` das cinco edge functions: passaram.
 - Build: aviso de tamanho do pacote principal (~557 kB, ~161 kB gzip); não impede o build. Node local 23 gerou avisos de compatibilidade na instalação; CI usa Node 22.
 - Pendentes de ativação: deploy das duas funções novas e do app, secrets VAPID/token, Vault, pg_net, GRANTs e relógios. Instalação e recebimento real no Chrome/Edge/Android devem ser conferidos por Joel em homologação. Nenhum banco remoto ou n8n foi alterado.
+
+## Ativação · 13/12/2026 15:25–15:35 UTC (Claude)
+
+- Revisão do ramo `codex/app-e-massa` e junção no `main` (commit de merge). Conflito só em `supabase/config.toml`. No tree juntado: 7/7 suítes de banco, 44 testes do app, lint, typecheck, build e `deno check` das cinco funções.
+- Linha de base: EP 1 canal, 43 contatos, 814 mensagens, 0 atendimentos, 0 envios; Ensaio 2 canais, 6 contatos, 16 mensagens, 8 atendimentos, 8 envios; jobs: `p2-processar-prazos`; extensões: pg_cron e Vault (sem pg_net).
+- Aplicadas e conciliadas: `20261214010000_p3_push`, `20261214020000_p3_ensaio_massa`, `20261214040000_p3_relogio_ensaio` (job `p3-ensaio-massa`, primeira execução ok). md5 das 14 funções igual ao arquivo.
+- Publicadas: `enviar-push` v1 e `foto-contato` v1 (`verify_jwt = false`, cada uma confere o acesso no código).
+- Depois: push_outbox vazio (ninguém inscrito); espelho da EP intacto (mesmas contagens; domingo sem mensagens novas).
+- **Pendentes:**
+  1. Joel: secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_TOKEN`; `VITE_VAPID_PUBLIC_KEY` no Easypanel; push + Implantar.
+  2. Joel: ligar **pg_net**; criar no Vault `push_function_url` e `push_dispatch_token`.
+  3. Claude: GRANTs `20261214030000` e `20261214030100` (depois do deploy) e `20261214050000_p3_relogio_push` (depois do item 2).
