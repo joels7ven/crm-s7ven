@@ -75,3 +75,8 @@ _(a preencher)_
 - 10:02 primeira mensagem real gravada ("teste espelho ração 🚀"): acento e emoji passam no HMAC. Respostas do bot gravadas como `automacao`. Repetições (`message` + `message.any`) detectadas, 0 duplicadas.
 - Áudio (10:04) e foto (10:06) do teste gravados, mas sem arquivo (erro da URL sem protocolo, corrigido na v8). Novo teste de mídia pendente.
 - Achado no n8n (fluxo 01): áudio sem fala vira texto vazio e a Secretária falha ("input values have 3 keys"), sem resposta ao cliente. Correção proposta ao Joel.
+
+## 13/12/2026 — session.status sem assinatura vira "ignorado" (ok do Joel)
+- A WAHA não assina o evento `session.status`. Antes ele era registrado como **erro** de assinatura (401).
+- `waha-entrada` v10: `session.status` sem assinatura, da sessão do próprio canal, é registrado como **ignorado** e recebe 200 (a WAHA não repete). O conteúdo não é usado (não muda o status do canal). Qualquer outro evento sem assinatura continua sendo erro.
+- Publicada pelo conector às ~13:15 UTC (domingo, pouco movimento: conferir as próximas mensagens do espelho em `canal_eventos`).

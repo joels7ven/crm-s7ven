@@ -129,6 +129,12 @@ Deno.serve(async (req) => {
       tipo = String(c.event ?? '?').slice(0, 40);
       mesmaSessao = String(c.session ?? '') === canal.sessao ? 'sim' : 'não';
     } catch { /* corpo não é JSON */ }
+    // A WAHA não assina o session.status. Não confiamos no conteúdo (não muda o status do canal),
+    // mas também não é erro: fica registrado como ignorado e responde 200 para a WAHA não repetir.
+    if (tipo === 'session.status' && mesmaSessao === 'sim') {
+      await registrarEvento(canal.id, 'session.status', null, 'ignorado', 'Sem assinatura: a WAHA não assina este evento. Não altera o status do canal.');
+      return responder(200, { ok: true, ignorado: true });
+    }
     await registrarEvento(canal.id, 'assinatura', null, 'erro',
       `Cabeçalho X-Webhook-Hmac ausente (evento ${tipo}, sessão do canal: ${mesmaSessao}, ${bruto.length} bytes). Cabeçalhos x-webhook recebidos: ${nomes}.`);
     return responder(401, { ok: false, erro: 'Assinatura ausente.' });
