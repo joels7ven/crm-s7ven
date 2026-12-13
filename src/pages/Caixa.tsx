@@ -10,6 +10,7 @@ import {
 import { definirTemaDaEmpresa } from '../lib/tema';
 import { IconeRede } from './IconeRede';
 import { AvisosNaTela } from './AvisosNaTela';
+import { CartaoResumo } from './CartaoResumo';
 import { avisar, previaCurta } from '../lib/notificacoes';
 import { Topo } from './Topo';
 
@@ -340,6 +341,7 @@ export function Caixa() {
                 <span className="discreto">{formatarTelefone(conversaAberta.contatos?.telefone)}</span>
                 <IconeRede rede={conversaAberta.rede} comNome />
               </header>
+              <CartaoResumo key={atendimentos[conversaAberta.id]?.id ?? 'sem'} atendimentoId={atendimentos[conversaAberta.id]?.id ?? null} />
               <PainelAtendimento atendimento={atendimentos[conversaAberta.id] ?? null} souGestao={souGestao} membroId={eu?.id ?? null}
                 vendedores={vendedores} onMudou={() => setRecarga((r) => r + 1)} />
               <div className="mensagens">

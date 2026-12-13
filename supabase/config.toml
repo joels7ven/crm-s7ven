@@ -9,3 +9,6 @@ verify_jwt = false  # webhook da WAHA: a função confere a assinatura HMAC do c
 
 [functions.enviar-mensagem]
 verify_jwt = false  # chaves novas: a função confere o usuário no código
+
+[functions.ia-ferramentas]
+verify_jwt = false  # chamada pelo n8n com o cabeçalho x-chave-ia (secret IA_FERRAMENTAS_TOKEN)

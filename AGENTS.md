@@ -59,5 +59,7 @@ npm run build
 - **P3 · Resposta pela caixa: código pronto em 10/12/2026, não aplicado** (ver `docs/runbooks/P3-resposta-caixa.md`).
   - Outbox `envios` + edge function `enviar-mensagem` (direto à WAHA, R-15), bloqueio após transferência, notas internas com @menção, pausa da IA (`ia_pode_responder`).
   - Temas visuais (claro, grafite, s7ven): padrão da empresa + escolha pessoal (R-16).
-- **Próximo:** ativação do lote P2+P3 em teste; depois PWA com push e P4 · Virada da IA.
+- P2+P3 ativadas em 11/12/2026 (ensaio com canal simulado). Ajustes de ensaio, ícones de canal e avisos na tela em 13/12.
+- **P4 · Virada da IA: banco e edge function `ia-ferramentas` prontos; mudanças no n8n aguardam o ok do Joel** (`docs/runbooks/P4-virada-ia.md`).
+- Codex (ramo `codex/app-e-massa`): app instalável + Web Push e botão Teste em massa.
 - **Deploy de edge functions:** o Claude publica pelo conector do Supabase e confere que a função está no ar. O código fica em `supabase/functions/`.

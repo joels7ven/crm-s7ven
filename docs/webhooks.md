@@ -75,3 +75,17 @@ Para a WAHA: `POST <url_base>/api/sendText` com `X-Api-Key` (secret em `canais.s
 `select public.ia_pode_responder(p_conversa uuid)` com a chave secreta →
 `{ "pode": true }` ou `{ "pode": false, "motivo": "atendimento_humano" | "resposta_pelo_celular", "ate"? }`.
 A pausa depois de resposta pelo celular dura `empresas.pausa_ia_celular_min` (padrão 120 min).
+
+## Edge function `ia-ferramentas` (P4, chamada pelo n8n)
+
+`POST /functions/v1/ia-ferramentas` com cabeçalho `x-chave-ia: <secret IA_FERRAMENTAS_TOKEN>`.
+Corpo comum: `{ "acao", "canal": "<id do canal no Chat Closer>", "chat_id": "<chatId/LID da WAHA>", "telefone": "<dígitos>" }` (um dos dois endereços basta).
+
+| acao | campos extras | resposta |
+|---|---|---|
+| `situacao` | — | `{ modo, conversa_encontrada, ia_pode_responder, motivo_pausa, loja_aberta, proxima_abertura, feriado, instrucao_para_ia }` |
+| `encaminhar` | `resumo: {assunto, produto, quantidade, cidade, urgencia, observacao}`, `prioridade` 0–100 | `{ modo, encaminhado, repetido, situacao: com_vendedor | na_fila | fora_do_horario, vendedor, proxima_abertura, instrucao_para_ia }` |
+| `feedback` | `tipo: elogio | reclamacao | critica | sugestao`, `texto`, `contexto` | `{ ok, alerta_id, instrucao_para_ia }` |
+| `historico` | — | `{ ok, atendimentos: [{quando, status, vendedor, assunto}] }` |
+
+`instrucao_para_ia` começa com uma palavra-chave (`MODO_LINK`, `ENCAMINHADO_CAIXA`, `ERRO_ENCAMINHAR`, `PAUSADA`, `LIVRE`, `FEEDBACK_REGISTRADO`) seguida do que o agente deve fazer. No modo `link`, `encaminhar` não abre atendimento.

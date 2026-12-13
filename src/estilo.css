@@ -205,3 +205,9 @@ code, .mono { font-family: var(--fonte-mono); }
 @keyframes aviso-sobe { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .aviso-cartao { animation: none; } }
 .botao-sino { height: 36px; padding: 0 10px; }
+/* Cartão-resumo da IA (P4) */
+.cartao-resumo { margin: 8px 16px 0; padding: 10px 12px; border-radius: var(--raio); background: var(--primaria-suave); border: 1px solid var(--primaria-borda); }
+.cartao-resumo-titulo { font-family: var(--fonte-titulo); font-weight: 700; font-size: 13px; color: var(--primaria); }
+.cartao-resumo dl { margin: 6px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px 16px; }
+.cartao-resumo dt { font-size: 11px; color: var(--secundario); text-transform: uppercase; letter-spacing: .04em; }
+.cartao-resumo dd { margin: 0; font-weight: 500; }
