@@ -16,14 +16,16 @@ function chaveServico() {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response(null, { status: 405 });
-  const token = Deno.env.get('PUSH_DISPATCH_TOKEN');
-  if (!token || req.headers.get('Authorization') !== `Bearer ${token}`) return new Response(null, { status: 401 });
   const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
   const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
   const subject = Deno.env.get('VAPID_SUBJECT');
   const chave = chaveServico();
   if (!privateKey || !publicKey || !subject || !chave) return new Response('Configuração incompleta.', { status: 503 });
   const banco = createClient(Deno.env.get('SUPABASE_URL')!, chave, { auth: { persistSession: false } });
+  // O token do disparo mora só no Vault (gerado pelo banco); o pg_net o envia e o banco confere.
+  const recebido = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: confere } = await banco.rpc('push_token_confere', { p_token: recebido });
+  if (confere !== true) return new Response(null, { status: 401 });
   const { data, error } = await banco.rpc('push_reivindicar');
   if (error) return new Response('Fila indisponível.', { status: 503 });
   let concluidos = 0;

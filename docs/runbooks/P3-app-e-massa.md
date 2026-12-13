@@ -69,3 +69,9 @@ Validação automatizada: `npm run test:db`, `npm test`, `npm run lint` (zero av
 - Joel: secrets, pg_net 0.20.4, Vault (`push_function_url`, `push_dispatch_token`), push e deploy.
 - Aplicadas e conciliadas: `20261214030000_p3_grant_push`, `20261214030100_p3_grant_massa`, `20261214050000_p3_relogio_push` (job `p3-enviar-push` a cada minuto).
 - Disparo manual de teste: a função respondeu **401**. O `push_dispatch_token` do Vault tem 43 caracteres e não é o token de 64 gerado pelo PowerShell (provavelmente foi colada a chave privada VAPID). Correção pedida ao Joel: no Vault, trocar `push_dispatch_token` pelo mesmo valor do secret `PUSH_DISPATCH_TOKEN`. Até lá a fila de avisos só acumula (não perde nada).
+
+## 13/12/2026 18:49 UTC — token do disparo só no Vault (Claude)
+- O valor do Vault mudou para 87 caracteres e continuava diferente do secret: dois valores copiados à mão sempre podem divergir.
+- Mudança: `enviar-push` v2 confere o token pelo banco (`push_token_confere`, migration `20261213190000_p3_push_token_vault.sql`, só `service_role`), comparando com o **mesmo** `push_dispatch_token` do Vault que o pg_net envia. O secret `PUSH_DISPATCH_TOKEN` deixou de ser usado.
+- Disparo de teste: passou da conferência do token e parou em **503 "Configuração incompleta"**: falta (ou está com outro nome) algum dos secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+- O `push_dispatch_token` atual tem o tamanho da chave pública VAPID (que é pública). Trocar por um valor aleatório: regeração pelo banco bloqueada pelo modo automático; pedido ao Joel.
