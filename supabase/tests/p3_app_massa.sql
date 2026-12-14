@@ -35,7 +35,7 @@ do $$ begin
   raise exception 'FALHOU: aceitou 51';
 exception when invalid_parameter_value then null; end $$;
 reset role;
-select teste.ok(public.ensaio_processar()=4,'worker cria quatro clientes');
+select teste.ok((select count(*) from public.ensaio_itens where chegou_em is not null)=4,'lote imediato chega no clique');
 select teste.ok(public.ensaio_processar()=0,'worker repetido não duplica');
 select teste.ok((select count(distinct telefone) from public.ensaio_itens)=4,'telefones únicos');
 select teste.ok((select count(distinct rede) from public.conversas)=2,'dois canais');
@@ -132,7 +132,7 @@ set local role authenticated;
 select public.ensaio_iniciar('10000000-0000-0000-0000-000000000001','50000000-0000-0000-0000-000000000002',3,10,
  array['20000000-0000-0000-0000-000000000001']::uuid[]);
 reset role;
-select teste.ok(public.ensaio_processar()=1,'só primeiro cliente está no horário');
+select teste.ok(public.ensaio_processar()=0 and (select count(*) from public.ensaio_itens where lote_id='50000000-0000-0000-0000-000000000002' and chegou_em is not null)=1,'só primeiro cliente está no horário');
 set local role authenticated;
 select teste.ok(public.ensaio_limpar('10000000-0000-0000-0000-000000000001')=5,'limpeza encerra todos os abertos');
 select teste.ok(public.ensaio_limpar('10000000-0000-0000-0000-000000000001')=0,'limpeza idempotente');

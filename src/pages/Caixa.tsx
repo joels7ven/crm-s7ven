@@ -124,6 +124,7 @@ export function Caixa() {
     }
     void carregar();
 
+    let conectouAntes = false;
     const canal = supabase
       .channel(`caixa-conversas-${empresaId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversas', filter: `empresa_id=eq.${empresaId}` }, (mudanca) => {
@@ -164,6 +165,21 @@ export function Caixa() {
         if (!a?.conversa_id) return;
         const antes = refAtendimentos.current[a.conversa_id];
         const euAgora = refEu.current;
+        // O vendedor só passa a enxergar a conversa quando ela é atribuída a ele: o aviso de
+        // "conversa nova" não chega antes. Busca agora para ela entrar na lista sem atualizar a página.
+        if (a.status !== 'finalizado' && !refConversas.current.some((x) => x.id === a.conversa_id)) {
+          void supabase.from('conversas').select(CAMPOS_CONVERSA).eq('id', a.conversa_id).maybeSingle().then(
+            ({ data }) => {
+              if (!ativo || !data) return;
+              const nova = data as unknown as Conversa;
+              setConversas((atual) =>
+                [nova, ...atual.filter((c) => c.id !== nova.id)].sort((x, y) =>
+                  (y.ultima_mensagem_em ?? '').localeCompare(x.ultima_mensagem_em ?? '')),
+              );
+            },
+            () => undefined,
+          );
+        }
         if (euAgora && a.responsavel_id === euAgora.id && a.status === 'em_atendimento' && antes?.responsavel_id !== euAgora.id) {
           const c = refConversas.current.find((x) => x.id === a.conversa_id);
           const nome = nomeDoContato(c?.contatos ?? null);
@@ -180,9 +196,17 @@ export function Caixa() {
           return copia;
         });
       })
-      .subscribe();
+      .subscribe((estado) => {
+        // Se a conexão caiu e voltou (celular dormiu, internet oscilou), recarrega o que pode ter passado.
+        if (estado !== 'SUBSCRIBED') return;
+        if (conectouAntes) void carregar();
+        conectouAntes = true;
+      });
+    const aoVoltar = () => { if (document.visibilityState === 'visible') void carregar(); };
+    document.addEventListener('visibilitychange', aoVoltar);
     return () => {
       ativo = false;
+      document.removeEventListener('visibilitychange', aoVoltar);
       void supabase.removeChannel(canal);
     };
   }, [empresaId, recarga]);

@@ -80,3 +80,13 @@ Validação automatizada: `npm run test:db`, `npm test`, `npm run lint` (zero av
 - Joel corrigiu os secrets VAPID e trocou o `push_dispatch_token` no Vault (novo valor, 62 caracteres, não é mais a chave pública).
 - `app.push_disparar()` e o cron `p3-enviar-push`: `net._http_response` 200 `{"processados":0}` a cada minuto.
 - `push_inscricoes` = 0 e `push_outbox` = 0: falta um aparelho ativar os avisos para o teste de ponta a ponta.
+
+## 14/12/2026 03:40 UTC — tempo real (Claude)
+- Teste do Joel (lote de 5, 0 min): os clientes chegaram 56 s depois do clique (relógio do ensaio a cada 1 min) e a lista só apareceu ao atualizar a página.
+- Causa da lista: o vendedor só enxerga a conversa depois da atribuição (RLS), então o evento de "conversa nova" não chega para ele; o evento da atribuição chegava (pop-up), mas a conversa não era buscada.
+- Migration `20261214060000_p3_tempo_real.sql` (aplicada, versão conciliada, md5 de `ensaio_iniciar` conferido):
+  - `ensaio_iniciar` processa na hora os clientes do momento (smoke em transação desfeita: 3 de 3 chegaram no clique);
+  - cron `p3-ensaio-massa` passou para `10 seconds`;
+  - gatilho `push_outbox_disparar` chama `app.push_disparar()` a cada aviso novo (pg_net, depois do commit); o cron de 1 min fica de reserva.
+- Frontend (`Caixa.tsx`, depende de push + Implantar): ao receber uma atribuição de conversa que não está na lista, busca e insere; ao reconectar ou voltar para a aba, recarrega a lista.
+- Mensagem real do WhatsApp nunca passou pelo relógio: `waha-entrada` grava e distribui na hora.
