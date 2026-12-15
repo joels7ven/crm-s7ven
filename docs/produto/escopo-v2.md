@@ -257,6 +257,14 @@ Igual ao WhatsApp Business no computador: chega mensagem, sobe um cartão no can
 
 **Objetivo:** uma empresa nova conhece o produto, escolhe o plano, paga e entra sozinha, sem a S7ven criar nada à mão.
 
+#### Produto e módulos (decisão do Joel, 15/12/2026)
+- **Um produto só (Chat Closer)** com base comum: Caixa, IA, distribuição, equipe e relatórios. Por cima, os **módulos** (motores da seção 2): Pedido e Venda, Agenda, Orçamento, Reserva.
+- **Atendimento e vendas não se separam:** a IA qualifica e o vendedor fecha na mesma Caixa.
+- **O cliente escolhe o segmento no fechamento** (landing com uma página por nicho). O segmento liga o módulo certo e o pacote do nicho (prompt da IA, respostas rápidas, motivos de perda, indicadores). Outros módulos entram depois como adicionais.
+- **Implantação:** o assistente de primeiros passos confirma o segmento; a implantação assistida pela S7ven pode ser serviço à parte.
+- **Versão para agências (proposta):** uma agência cuida de vários clientes num painel só, com relatório por cliente e retorno por anúncio (usa §3.5 e §3.9) e marca da agência.
+- **Devolver a venda à Meta** (conversões de conversas do WhatsApp para otimizar campanhas) exige a API oficial; com a WAHA, a origem do anúncio é captada, mas o retorno à Meta fica para quando houver API oficial.
+
 #### Jornada
 1. **Landing page** (domínio próprio): promessa, como funciona (IA atende → vendedor fecha → gestão vê o resultado), prova (números do piloto EP, com autorização), planos, perguntas frequentes, LGPD.
 2. **Escolher o plano** → cadastro curto: empresa, CNPJ, responsável, e-mail, WhatsApp, aceite do contrato e da política de privacidade (versão aceita fica gravada).
