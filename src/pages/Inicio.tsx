@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { ROTULO_PAPEL, ehPapel } from '../lib/papeis';
@@ -39,6 +39,17 @@ export function Inicio({ sessao }: { sessao: Session }) {
     };
   }, [sessao.user.id]);
 
+  // Login leva direto para a Caixa (design aprovado em 15/12/2026). Com mais de uma empresa, volta para a última usada.
+  const [parametros] = useSearchParams();
+  const operacionais = vinculos.filter((v) => v.papel === 'admin' || v.papel === 'gestor' || v.papel === 'vendedor');
+  if (!carregando && !erro && parametros.get('escolher') !== '1') {
+    let ultima: string | null = null;
+    try { ultima = window.localStorage.getItem('cc-ultima-empresa'); } catch { /* sem armazenamento */ }
+    const destino = operacionais.length === 1 ? operacionais[0] : operacionais.find((v) => v.empresa_id === ultima);
+    if (destino) return <Navigate to={`/empresa/${destino.empresa_id}/caixa`} replace />;
+    if (operacionais.length === 0 && plataforma) return <Navigate to="/plataforma" replace />;
+  }
+
   return (
     <main className="pagina">
       <Topo />
@@ -56,7 +67,7 @@ export function Inicio({ sessao }: { sessao: Session }) {
           <li key={v.empresa_id}>
             <strong>{v.empresas?.nome ?? 'Empresa'}</strong>
             <span className="etiqueta">{ehPapel(v.papel) ? ROTULO_PAPEL[v.papel] : v.papel}</span>
-            {(v.papel === 'admin' || v.papel === 'gestor' || v.papel === 'vendedor') && <Link to={`/empresa/${v.empresa_id}/caixa`}>Caixa</Link>}
+            {(v.papel === 'admin' || v.papel === 'gestor' || v.papel === 'vendedor') && <Link to={`/empresa/${v.empresa_id}/caixa`}>Abrir Caixa</Link>}
             {v.papel === 'admin' && <Link to={`/empresa/${v.empresa_id}/equipe`}>Equipe</Link>}
             {v.papel === 'admin' && <Link to={`/empresa/${v.empresa_id}/escalas`}>Configurações</Link>}
           </li>

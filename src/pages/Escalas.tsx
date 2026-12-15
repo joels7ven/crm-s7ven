@@ -7,11 +7,11 @@ import {
 } from '../lib/escalas';
 import { mensagemDeErro } from '../lib/texto';
 import { ROTULO_TEMA, TEMAS, definirTemaDaEmpresa } from '../lib/tema';
-import { Topo } from './Topo';
+import { Moldura } from './Moldura';
 
 type Feriado = { id: string; nome: string; mes: number | null; dia: number | null; pascoa_offset: number | null };
 type Excecao = { data: string; tipo: 'fechado' | 'aberto_especial'; abre: string | null; fecha: string | null; motivo: string | null };
-type Config = { fuso: string; nome: string; tema: string; capacidade_padrao: number; prazo_resposta_seg: number; carteira_ativa: boolean; permitir_puxar_fila: boolean };
+type Config = { fuso: string; nome: string; tema: string; assinar_mensagens: boolean; nome_atendimento_ia: string | null; capacidade_padrao: number; prazo_resposta_seg: number; carteira_ativa: boolean; permitir_puxar_fila: boolean };
 type Vendedor = { id: string; usuario_id: string; capacidade: number | null; nome: string };
 type Folga = { id: string; membro_id: string; tipo: 'folga' | 'ferias' | 'cobertura'; data_inicio: string; data_fim: string; motivo: string | null };
 type Aviso = { tipo: 'ok' | 'erro'; texto: string } | null;
@@ -39,7 +39,7 @@ export function Escalas() {
     async function buscar() {
       try {
         const [emp, exp, fer, exc, mem, esc, inter, fol, st] = await Promise.all([
-          supabase.from('empresas').select('nome, fuso, tema, capacidade_padrao, prazo_resposta_seg, carteira_ativa, permitir_puxar_fila').eq('id', empresaId).maybeSingle(),
+          supabase.from('empresas').select('nome, fuso, tema, assinar_mensagens, nome_atendimento_ia, capacidade_padrao, prazo_resposta_seg, carteira_ativa, permitir_puxar_fila').eq('id', empresaId).maybeSingle(),
           supabase.from('calendario_expediente').select('dia_semana, abre, fecha').eq('empresa_id', empresaId),
           supabase.from('calendario_feriados').select('id, nome, mes, dia, pascoa_offset').eq('empresa_id', empresaId).order('mes', { nullsFirst: false }).order('dia'),
           supabase.from('calendario_excecoes').select('data, tipo, abre, fecha, motivo').eq('empresa_id', empresaId).order('data'),
@@ -131,19 +131,27 @@ export function Escalas() {
 
   if (!config) {
     return (
-      <main className="pagina">
-        <Topo voltar />
-        {aviso ? <p role="alert" className="erro">{aviso.texto}</p> : <p>Carregando…</p>}
-      </main>
+      <Moldura empresaId={empresaId} area="loja">
+        <main className="pagina">
+          {aviso ? <p role="alert" className="erro">{aviso.texto}</p> : <p>Carregando…</p>}
+        </main>
+      </Moldura>
     );
   }
 
   return (
+    <Moldura empresaId={empresaId} area="loja">
     <main className="pagina">
-      <Topo voltar />
       <h1>Configurações da loja <span className="discreto">· {config.nome}</span></h1>
       {status && <p className={`etiqueta-status ${status.aberta ? 'aberta' : 'fechada'}`}>{descreverExpediente(status, config.fuso)}</p>}
       {aviso && <p role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={aviso.tipo === 'erro' ? 'erro' : 'sucesso'}>{aviso.texto}</p>}
+
+      <section className="bloco">
+        <h2>Como a equipe aparece para o cliente</h2>
+        <AssinaturaLoja config={config} onSalvar={(assinar, nomeIa) => void executar(supabase.rpc('configurar_assinatura', {
+          p_empresa: empresaId, p_assinar: assinar, p_nome_ia: nomeIa,
+        }), 'Salvo.')} />
+      </section>
 
       <section className="bloco">
         <h2>Tema da empresa</h2>
@@ -251,6 +259,26 @@ export function Escalas() {
         ))}
       </section>
     </main>
+    </Moldura>
+  );
+}
+
+function AssinaturaLoja({ config, onSalvar }: { config: Config; onSalvar: (assinar: boolean, nomeIa: string | null) => void }) {
+  const [assinar, setAssinar] = useState(config.assinar_mensagens);
+  const [nomeIa, setNomeIa] = useState(config.nome_atendimento_ia ?? '');
+  return (
+    <form className="grade-form" onSubmit={(e) => { e.preventDefault(); onSalvar(assinar, nomeIa.trim() || null); }}>
+      <label className="linha">
+        <input type="checkbox" checked={assinar} onChange={(e) => setAssinar(e.target.checked)} />
+        Mostrar o nome de quem atende no topo da mensagem (ex.: <strong>*Jozélio Ciríaco:*</strong>)
+      </label>
+      <label>
+        Nome da IA na Caixa
+        <input value={nomeIa} onChange={(e) => setNomeIa(e.target.value)} placeholder="Atendimento EP" maxLength={40} />
+      </label>
+      <p className="discreto">O nome de cada vendedor é ajustado em Equipe (ou por ele mesmo, no menu do perfil).</p>
+      <button type="submit" className="secundario">Salvar</button>
+    </form>
   );
 }
 

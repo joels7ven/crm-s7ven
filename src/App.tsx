@@ -9,6 +9,8 @@ import { Equipe } from './pages/Equipe';
 import { Escalas } from './pages/Escalas';
 import { Inicio } from './pages/Inicio';
 import { Plataforma } from './pages/Plataforma';
+import { RespostasRapidas } from './pages/RespostasRapidas';
+import { Ensaio } from './pages/Ensaio';
 
 export function App() {
   const [sessao, setSessao] = useState<Session | null>(null);
@@ -53,6 +55,8 @@ export function App() {
       <Route path="/empresa/:empresaId/equipe" element={protegido(<Equipe />)} />
       <Route path="/empresa/:empresaId/caixa" element={protegido(<Caixa />)} />
       <Route path="/empresa/:empresaId/escalas" element={protegido(<Escalas />)} />
+      <Route path="/empresa/:empresaId/respostas" element={protegido(<RespostasRapidas />)} />
+      <Route path="/empresa/:empresaId/ensaio" element={protegido(<Ensaio />)} />
       <Route path="/" element={sessao ? <Inicio sessao={sessao} /> : <Navigate to="/entrar" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

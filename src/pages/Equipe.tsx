@@ -4,9 +4,9 @@ import { supabase } from '../lib/supabase';
 import { PAPEIS, ROTULO_PAPEL, ehPapel, type Papel } from '../lib/papeis';
 import { mensagemDeErro } from '../lib/texto';
 import { ConviteForm } from './ConviteForm';
-import { Topo } from './Topo';
+import { Moldura } from './Moldura';
 
-type Membro = { id: string; usuario_id: string; papel: string; ativo: boolean; perfis: { nome: string | null; email: string | null } | null };
+type Membro = { id: string; usuario_id: string; papel: string; ativo: boolean; nome_exibicao: string | null; perfis: { nome: string | null; email: string | null } | null };
 type Convite = { id: string; email: string; papel: string; status: string; criado_em: string };
 
 /** Equipe da empresa (admin e plataforma): papéis, ativar/desativar e convites. As regras valem no banco (R-04). */
@@ -25,7 +25,7 @@ export function Equipe() {
     async function buscar() {
       const [empresa, lista, pendentes] = await Promise.all([
         supabase.from('empresas').select('nome').eq('id', empresaId).maybeSingle(),
-        supabase.from('membros').select('id, usuario_id, papel, ativo').eq('empresa_id', empresaId).order('criado_em'),
+        supabase.from('membros').select('id, usuario_id, papel, ativo, nome_exibicao').eq('empresa_id', empresaId).order('criado_em'),
         supabase.from('convites').select('id, email, papel, status, criado_em').eq('empresa_id', empresaId).eq('status', 'pendente').order('criado_em'),
       ]);
       if (!ativo) return;
@@ -61,9 +61,15 @@ export function Equipe() {
   const cancelar = (c: Convite) =>
     executar(supabase.rpc('cancelar_convite', { p_convite: c.id }), 'Convite cancelado.');
 
+  const nomearCliente = (m: Membro) => {
+    const novo = window.prompt('Nome que o cliente vê no topo das mensagens (vazio = nome do perfil):', m.nome_exibicao ?? m.perfis?.nome ?? '');
+    if (novo === null) return;
+    void executar(supabase.rpc('definir_nome_exibicao', { p_membro: m.id, p_nome: novo.trim() || null }), 'Nome atualizado.');
+  };
+
   return (
+    <Moldura empresaId={empresaId} area="equipe">
     <main className="pagina">
-      <Topo voltar />
       <h1>Equipe {nomeEmpresa && `· ${nomeEmpresa}`}</h1>
       {aviso && <p role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={aviso.tipo === 'erro' ? 'erro' : 'sucesso'}>{aviso.texto}</p>}
 
@@ -78,6 +84,9 @@ export function Equipe() {
           <li key={m.id} className="linha">
             <strong>{m.perfis?.nome || m.perfis?.email || 'Usuário'}</strong>
             <span className="discreto">{m.perfis?.email}</span>
+            <button className="link" title="Nome que aparece no topo das mensagens para o cliente" onClick={() => nomearCliente(m)}>
+              Cliente vê: {m.nome_exibicao || m.perfis?.nome || '—'}
+            </button>
             <select aria-label="Papel" value={m.papel} onChange={(e) => ehPapel(e.target.value) && void trocarPapel(m, e.target.value)}>
               {PAPEIS.map((p) => <option key={p} value={p}>{ROTULO_PAPEL[p]}</option>)}
             </select>
@@ -102,5 +111,6 @@ export function Equipe() {
         </>
       )}
     </main>
+    </Moldura>
   );
 }

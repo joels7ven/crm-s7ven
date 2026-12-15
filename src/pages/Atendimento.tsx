@@ -8,6 +8,7 @@ import { mensagemDeErro } from '../lib/texto';
 import { REDES, ehRede } from './IconeRede';
 import { avisar } from '../lib/notificacoes';
 import { EnsaioMassa } from './EnsaioMassa';
+import { aplicarResposta, sugerirRespostas, type RespostaRapida } from '../lib/caixa';
 
 export type Atendimento = {
   id: string;
@@ -73,7 +74,7 @@ export function PresencaVendedor({ empresaId, membroId }: { empresaId: string; m
   }
 
   return (
-    <div className="presenca" aria-label="Minha disponibilidade">
+    <div className={`presenca presenca-${estado}`} aria-label="Minha disponibilidade">
       <span className={`ponto ponto-${estado}`} aria-hidden="true" />
       <label>
         <span className="sr">Disponibilidade</span>
@@ -91,8 +92,33 @@ export function PresencaVendedor({ empresaId, membroId }: { empresaId: string; m
   );
 }
 
-/** Situação do atendimento na conversa aberta + transferir e encerrar (versão conferida no banco, R-24). */
-export function PainelAtendimento({
+/** Situação e prazo do atendimento, em uma linha embaixo do nome do cliente. */
+export function LinhaAtendimento({ atendimento, membroId, vendedores, fuso }: {
+  atendimento: Atendimento | null; membroId: string | null; vendedores: { id: string; nome: string }[]; fuso: string;
+}) {
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setAgora(new Date()), 15000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (!atendimento) return <span className="discreto">Sem atendimento aberto</span>;
+  const responsavel = vendedores.find((v) => v.id === atendimento.responsavel_id)?.nome;
+  const meu = atendimento.responsavel_id !== null && atendimento.responsavel_id === membroId;
+  const prazo = atendimento.status === 'em_atendimento' && !atendimento.resposta_atribuicao_em ? textoPrazo(atendimento.prazo_resposta_em, agora) : null;
+  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: fuso, hour: '2-digit', minute: '2-digit' }).format(new Date(atendimento.chegou_em));
+  return (
+    <span className="linha-atendimento">
+      <span className={`etiqueta status-${atendimento.status}`}>{ROTULO_ATENDIMENTO[atendimento.status]}</span>
+      {responsavel && <span>com <strong>{meu ? 'você' : responsavel}</strong></span>}
+      <span className="discreto">chegou às {hora}</span>
+      {prazo && <span className={`prazo ${prazo.atrasado ? 'atrasado' : ''}`}>{prazo.texto}</span>}
+      {atendimento.prioridade > 0 && <span className="etiqueta prioridade">prioridade {atendimento.prioridade}</span>}
+    </span>
+  );
+}
+
+/** Botões do topo da conversa: Aguardando cliente, Transferir e Finalizar (versão conferida no banco, R-24). */
+export function AcoesAtendimento({
   atendimento, souGestao, membroId, vendedores, onMudou,
 }: {
   atendimento: Atendimento | null;
@@ -104,31 +130,21 @@ export function PainelAtendimento({
   const [destino, setDestino] = useState('');
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [agora, setAgora] = useState(() => new Date());
+  const [confirmar, setConfirmar] = useState(false);
+  const [transferindo, setTransferindo] = useState(false);
 
-  useEffect(() => {
-    const id = window.setInterval(() => setAgora(new Date()), 15000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  if (!atendimento) return <p className="faixa-atendimento discreto">Sem atendimento aberto nesta conversa.</p>;
-
-  const responsavel = vendedores.find((v) => v.id === atendimento.responsavel_id)?.nome;
+  if (!atendimento || atendimento.status === 'finalizado') return null;
   const meu = atendimento.responsavel_id !== null && atendimento.responsavel_id === membroId;
-  const podeAgir = souGestao || meu;
-  const prazo = atendimento.status === 'em_atendimento' && !atendimento.resposta_atribuicao_em ? textoPrazo(atendimento.prazo_resposta_em, agora) : null;
+  if (!(souGestao || meu)) return null;
+  const emAndamento = atendimento.status === 'em_atendimento' || atendimento.status === 'aguardando_cliente';
 
-  async function agir(rpc: 'transferir_atendimento' | 'finalizar_atendimento', ok: string) {
-    if (!atendimento) return;
+  async function executar(promessa: PromiseLike<{ error: unknown }>, ok: string) {
     setOcupado(true);
     setAviso(null);
     try {
-      const args = rpc === 'transferir_atendimento'
-        ? { p_atendimento: atendimento.id, p_versao: atendimento.versao, p_para: destino || null }
-        : { p_atendimento: atendimento.id, p_versao: atendimento.versao };
-      const { error } = await supabase.rpc(rpc, args);
+      const { error } = await promessa;
       setAviso(error ? { tipo: 'erro', texto: mensagemDeErro(error) } : { tipo: 'ok', texto: ok });
-      if (!error) setDestino('');
+      if (!error) { setDestino(''); setTransferindo(false); setConfirmar(false); }
     } catch {
       setAviso({ tipo: 'erro', texto: 'Não foi possível concluir. Tente de novo.' });
     } finally {
@@ -136,26 +152,41 @@ export function PainelAtendimento({
       onMudou();
     }
   }
+  const a = atendimento;
 
   return (
-    <div className="faixa-atendimento">
-      <span className={`etiqueta status-${atendimento.status}`}>{ROTULO_ATENDIMENTO[atendimento.status]}</span>
-      {responsavel && <span>com <strong>{meu ? 'você' : responsavel}</strong></span>}
-      {prazo && <span className={prazo.atrasado ? 'erro' : 'discreto'}>{prazo.texto}</span>}
-      {atendimento.prioridade > 0 && <span className="etiqueta prioridade">prioridade {atendimento.prioridade}</span>}
-      {podeAgir && atendimento.status !== 'finalizado' && (
-        <span className="acoes">
-          <select value={destino} onChange={(e) => setDestino(e.target.value)} aria-label="Transferir para">
-            <option value="">Próximo disponível</option>
-            {vendedores.filter((v) => v.id !== atendimento.responsavel_id).map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
-          </select>
-          <button className="secundario" disabled={ocupado} onClick={() => void agir('transferir_atendimento', 'Atendimento transferido.')}>Transferir</button>
-          {atendimento.responsavel_id && (
-            <button className="secundario" disabled={ocupado} onClick={() => void agir('finalizar_atendimento', 'Atendimento encerrado.')}>Encerrar</button>
-          )}
-        </span>
+    <div className="acoes-atendimento">
+      {emAndamento && (
+        <button className={`secundario ${a.status === 'aguardando_cliente' ? 'ligado' : ''}`} disabled={ocupado} aria-pressed={a.status === 'aguardando_cliente'}
+          title={a.status === 'aguardando_cliente' ? 'Volta a ocupar sua vaga' : 'Não ocupa sua vaga. Volta sozinha quando o cliente responder.'}
+          onClick={() => void executar(supabase.rpc('definir_aguardando', { p_atendimento: a.id, p_versao: a.versao, p_aguardando: a.status !== 'aguardando_cliente' }),
+            a.status === 'aguardando_cliente' ? 'Atendimento retomado.' : 'Aguardando o cliente.')}>
+          {a.status === 'aguardando_cliente' ? 'Retomar atendimento' : 'Aguardando cliente'}
+        </button>
       )}
-      {aviso && <span role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={aviso.tipo === 'erro' ? 'erro' : 'sucesso'}>{aviso.texto}</span>}
+      <div className="pop-ancora">
+        <button className="secundario" disabled={ocupado} aria-expanded={transferindo} onClick={() => setTransferindo((t) => !t)}>Transferir</button>
+        {transferindo && (
+          <div className="pop-caixa" role="dialog" aria-label="Transferir atendimento">
+            <label>
+              Para quem
+              <select value={destino} onChange={(e) => setDestino(e.target.value)}>
+                <option value="">Próximo disponível</option>
+                {vendedores.filter((v) => v.id !== a.responsavel_id).map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
+              </select>
+            </label>
+            <button disabled={ocupado} onClick={() => void executar(
+              supabase.rpc('transferir_atendimento', { p_atendimento: a.id, p_versao: a.versao, p_para: destino || null }), 'Atendimento transferido.')}>
+              Transferir agora
+            </button>
+          </div>
+        )}
+      </div>
+      {a.responsavel_id && (confirmar
+        ? <button className="perigo" disabled={ocupado} onClick={() => void executar(
+          supabase.rpc('finalizar_atendimento', { p_atendimento: a.id, p_versao: a.versao }), 'Atendimento finalizado.')}>Confirmar finalizar</button>
+        : <button disabled={ocupado} onClick={() => setConfirmar(true)}>Finalizar</button>)}
+      {aviso && <span role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={aviso.tipo === 'erro' ? 'erro' : 'sucesso discreto'}>{aviso.texto}</span>}
     </div>
   );
 }
@@ -294,13 +325,16 @@ function gravarRascunho(chave: string, texto: string) {
 
 /** Caixa de texto da conversa: mensagem ao cliente (só o responsável, R-24) ou nota interna com @menção (R-13). */
 export function Compositor({
-  conversaId, atendimento, membroId, equipe, onMudou,
+  conversaId, atendimento, membroId, equipe, onMudou, respostas = [], nomeCliente, assinatura,
 }: {
   conversaId: string;
   atendimento: Atendimento | null;
   membroId: string | null;
   equipe: { id: string; nome: string }[];
   onMudou: () => void;
+  respostas?: RespostaRapida[];
+  nomeCliente?: string | null;
+  assinatura?: string | null;
 }) {
   const chaveRascunho = `cc-rascunho-${conversaId}`;
   const meu = Boolean(atendimento?.responsavel_id && atendimento.responsavel_id === membroId
@@ -312,6 +346,9 @@ export function Compositor({
   const [ocupado, setOcupado] = useState(false);
   const responsavel = equipe.find((m) => m.id === atendimento?.responsavel_id)?.nome;
   const bloqueado = modo === 'mensagem' && !meu;
+  const sugestoes = modo === 'mensagem' ? sugerirRespostas(texto, respostas) : [];
+  const [escolhida, setEscolhida] = useState(0);
+  const usar = (r: RespostaRapida) => { mudarTexto(aplicarResposta(r.texto, nomeCliente)); setEscolhida(0); };
 
   function mudarTexto(v: string) {
     setTexto(v);
@@ -348,10 +385,32 @@ export function Compositor({
 
   return (
     <div className={`compositor ${modo === 'nota' ? 'nota' : ''}`}>
-      <div className="filtros" role="tablist" aria-label="Tipo de texto">
-        <button role="tab" aria-selected={modo === 'mensagem'} className={`filtro ${modo === 'mensagem' ? 'ativo' : ''}`} onClick={() => setModo('mensagem')}>Mensagem ao cliente</button>
-        <button role="tab" aria-selected={modo === 'nota'} className={`filtro ${modo === 'nota' ? 'ativo' : ''}`} onClick={() => setModo('nota')}>Nota interna</button>
+      <div className="compositor-topo">
+        <div className="abas" role="tablist" aria-label="Tipo de texto">
+          <button role="tab" aria-selected={modo === 'mensagem'} className={`aba ${modo === 'mensagem' ? 'ativo' : ''}`} onClick={() => setModo('mensagem')}>Mensagem ao cliente</button>
+          <button role="tab" aria-selected={modo === 'nota'} className={`aba ${modo === 'nota' ? 'ativo' : ''}`} onClick={() => setModo('nota')}>Nota interna</button>
+        </div>
+        {modo === 'mensagem' && assinatura && <span className="discreto">O cliente vê: <strong>{assinatura}</strong> + sua mensagem</span>}
+        {modo === 'nota' && <span className="discreto">Só a equipe vê. O cliente não recebe.</span>}
       </div>
+      {modo === 'mensagem' && respostas.length > 0 && (
+        <div className="atalhos" aria-label="Respostas rápidas">
+          {respostas.slice(0, 6).map((r) => (
+            <button key={r.id} type="button" className="atalho" title={r.texto} onClick={() => usar(r)}>/{r.atalho}</button>
+          ))}
+        </div>
+      )}
+      {sugestoes.length > 0 && (
+        <ul className="sugestoes" role="listbox" aria-label="Respostas rápidas">
+          {sugestoes.map((r, i) => (
+            <li key={r.id} role="option" aria-selected={i === escolhida}>
+              <button type="button" className={i === escolhida ? 'ativo' : ''} onMouseDown={(e) => { e.preventDefault(); usar(r); }}>
+                <strong>/{r.atalho}</strong> <span className="discreto">{r.texto}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {bloqueado && (
         <p className="bloqueio" role="status">
           {responsavel ? `Esta conversa está com ${responsavel}.` : 'Esta conversa não está com você.'} O envio está bloqueado; seu rascunho fica guardado.
@@ -359,10 +418,23 @@ export function Compositor({
       )}
       <textarea
         aria-label={modo === 'nota' ? 'Nota interna (não vai para o cliente)' : 'Mensagem ao cliente'}
-        placeholder={modo === 'nota' ? 'Nota para a equipe. O cliente não vê.' : 'Escreva a resposta… (Enter envia, Shift+Enter quebra linha)'}
+        placeholder={modo === 'nota' ? 'Nota para a equipe. O cliente não vê.' : 'Escreva a resposta… (Enter envia, Shift+Enter quebra linha, / para respostas rápidas)'}
         value={texto}
         onChange={(e) => mudarTexto(e.target.value)}
         onKeyDown={(e) => {
+          if (sugestoes.length > 0) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              setEscolhida((i) => (i + (e.key === 'ArrowDown' ? 1 : sugestoes.length - 1)) % sugestoes.length);
+              return;
+            }
+            if (e.key === 'Enter' || e.key === 'Tab') {
+              e.preventDefault();
+              const r = sugestoes[Math.min(escolhida, sugestoes.length - 1)];
+              if (r) usar(r);
+              return;
+            }
+          }
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             if (!bloqueado) void enviar();
@@ -397,7 +469,7 @@ function telefoneFicticio(): string {
 }
 
 /** Ensaio (canal simulado): a gestão manda mensagens de clientes fictícios, que entram na distribuição de verdade. */
-export function EnsaioCliente({ empresaId }: { empresaId: string }) {
+export function EnsaioCliente({ empresaId, aberto = false }: { empresaId: string; aberto?: boolean }) {
   const [canais, setCanais] = useState<{ id: string; nome: string; rede: string }[]>([]);
   const [canal, setCanal] = useState<string | null>(null);
   const [telefone, setTelefone] = useState(telefoneFicticio);
@@ -423,7 +495,7 @@ export function EnsaioCliente({ empresaId }: { empresaId: string }) {
 
   if (!canal) return null;
   return (
-    <details className="ensaio">
+    <details className="ensaio" open={aberto}>
       <summary>Ensaio · simular mensagem de cliente</summary>
       <p className="discreto">Nada sai para o WhatsApp neste canal. Escreva <code>#falha</code> numa resposta para treinar o reenvio.</p>
       <form className="linha-form" onSubmit={(e) => {

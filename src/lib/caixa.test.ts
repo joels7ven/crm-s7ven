@@ -35,3 +35,38 @@ describe('caixa', () => {
     expect(situacaoCanal({ ativo: true, ultimo_evento_em: '2026-12-08T15:00:00Z', status_sessao: null }, agora).nivel).toBe('erro');
   });
 });
+
+describe('caixa final', () => {
+  it('rótulo da IA usa o nome da empresa', async () => {
+    const { rotuloAutor } = await import('./caixa');
+    expect(rotuloAutor('automacao', 'Atendimento EP')).toBe('Atendimento EP');
+    expect(rotuloAutor('automacao', null)).toBe('Automação');
+    expect(rotuloAutor('vendedor', 'x', 'Jozélio')).toBe('Jozélio');
+  });
+  it('tira a assinatura só quando é do autor', async () => {
+    const { tirarAssinatura } = await import('./caixa');
+    expect(tirarAssinatura('*Jozélio Ciríaco:*\nTenho sim', 'Jozélio Ciríaco')).toBe('Tenho sim');
+    expect(tirarAssinatura('*Atendimento EP:*\nOlá', 'Atendimento EP')).toBe('Olá');
+    expect(tirarAssinatura('*Promoção:*\nHoje', 'Jozélio')).toBe('*Promoção:*\nHoje');
+    expect(tirarAssinatura('Sem assinatura', 'Jozélio')).toBe('Sem assinatura');
+  });
+  it('prévia da assinatura', async () => {
+    const { previaAssinatura } = await import('./caixa');
+    expect(previaAssinatura('Jozélio *C*', true)).toBe('*Jozélio C:*');
+    expect(previaAssinatura('Jozélio', false)).toBeNull();
+    expect(previaAssinatura('  ', true)).toBeNull();
+  });
+  it('sugere respostas rápidas pela barra', async () => {
+    const { sugerirRespostas } = await import('./caixa');
+    const lista = [{ id: '1', atalho: 'entrega-hoje', texto: 'a' }, { id: '2', atalho: 'pix', texto: 'b' }, { id: '3', atalho: 'horario-entrega', texto: 'c' }];
+    expect(sugerirRespostas('/', lista).length).toBe(3);
+    expect(sugerirRespostas('/entr', lista).map((r) => r.atalho)).toEqual(['entrega-hoje', 'horario-entrega']);
+    expect(sugerirRespostas('oi /pix', lista)).toEqual([]);
+  });
+  it('troca {{nome}} pelo primeiro nome', async () => {
+    const { aplicarResposta } = await import('./caixa');
+    expect(aplicarResposta('Oi {{nome}}, tudo bem?', 'Carlos Mendes')).toBe('Oi Carlos, tudo bem?');
+    expect(aplicarResposta('Oi {{nome}}, tudo bem?', '+55 (65) 9999')).toBe('Oi, tudo bem?');
+    expect(aplicarResposta('Oi {{ nome }}!', null)).toBe('Oi!');
+  });
+});
