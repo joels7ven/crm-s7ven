@@ -217,6 +217,7 @@ Canais Meta e Cloud API, login Google/Facebook, recompra, pesquisa de satisfaç�
 
 2. **Relacionamento:** oportunidades/funil, pesquisa 1–5 ligada ao vendedor, recompra manual, base de conhecimento, copiloto, adaptador Evolution.
 3. **Onboarding autônomo:** login Google, canais Meta (Embedded Signup / Cloud API, Messenger, Instagram) com App Review, landing page, cobrança por usuário + canal + consumo de IA, marca final.
+   - **Antecipado (pedido do Joel, 15/12/2026):** landing page, planos e cobrança pelo Mercado Pago da S7ven entram logo após a validação da EP em produção, antes dos canais Meta. Detalhes em escopo v2 §3.12.
 
 ---
 

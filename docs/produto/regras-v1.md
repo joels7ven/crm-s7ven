@@ -78,3 +78,12 @@ Cada regra tem um código (R-xx) para ser citada em commits, testes e relatório
 - **R-72** Toda tabela nova nasce com RLS ligado e com teste de acesso para: membro da empresa A, membro da empresa B, usuário sem vínculo e anônimo.
 - **R-73** Leitura medida no papel de cliente com `statement_timeout = 8s`. Nas policies, usar `(select auth.uid())`.
 - **R-74** Funções novas nascem com `REVOKE` de `anon`/`authenticated`. O `GRANT` é feito pelo Claude depois do deploy do frontend.
+
+## 9. Planos e cobrança (escopo v2 §3.12)
+
+- **R-80** O Chat Closer nunca recebe nem guarda dados de cartão. Todo pagamento passa pelo checkout do Mercado Pago da S7ven.
+- **R-81** Credenciais do Mercado Pago e a assinatura secreta do webhook ficam só nos secrets do Supabase.
+- **R-82** Aviso do Mercado Pago só vale depois de: assinatura `x-signature` conferida **e** pagamento consultado na API do Mercado Pago. Cada evento é processado uma única vez (chave única pelo id).
+- **R-83** O preço cobrado de uma empresa é o da versão do plano que ela contratou. Mudar a tabela de preços não altera quem já assinou.
+- **R-84** Suspensão por falta de pagamento bloqueia envio (IA e vendedores), mas **nunca** deixa de receber e guardar mensagens de clientes, e nunca apaga dados.
+- **R-85** Cancelamento libera exportação por 90 dias; a exclusão depois disso segue a LGPD e fica registrada na auditoria.

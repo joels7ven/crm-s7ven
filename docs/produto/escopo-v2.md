@@ -252,6 +252,42 @@ Igual ao WhatsApp Business no computador: chega mensagem, sobe um cartão no can
 - **Etapa 1 (feita em 13/12/2026):** tudo acima, com o Chat Closer aberto em alguma aba.
 - **Etapa 2 (junto com o app instalável, antes da virada da EP):** avisos com o app **fechado** (service worker + Web Push), no computador e no celular; foto de perfil do WhatsApp no avatar (a WAHA fornece) no lugar das iniciais.
 
+### 3.12 Venda do Chat Closer: landing page, planos e cobrança pelo Mercado Pago da S7ven — pedido do Joel, 15/12/2026
+**Quando:** depois que a EP estiver validada em produção (virada da P4 + 4 semanas das métricas do piloto, escopo v1.1 §9.4). Antes disso, só o preparo do lado do Joel (app do Mercado Pago, marca, preços).
+
+**Objetivo:** uma empresa nova conhece o produto, escolhe o plano, paga e entra sozinha, sem a S7ven criar nada à mão.
+
+#### Jornada
+1. **Landing page** (domínio próprio): promessa, como funciona (IA atende → vendedor fecha → gestão vê o resultado), prova (números do piloto EP, com autorização), planos, perguntas frequentes, LGPD.
+2. **Escolher o plano** → cadastro curto: empresa, CNPJ, responsável, e-mail, WhatsApp, aceite do contrato e da política de privacidade (versão aceita fica gravada).
+3. **Pagamento no Mercado Pago da S7ven** (checkout do próprio Mercado Pago: o Chat Closer nunca vê número de cartão).
+4. **Pagamento aprovado → empresa criada automaticamente** e o responsável recebe o convite de admin (mesmo fluxo da P0). Abre o assistente de primeiros passos: conectar o WhatsApp, cadastrar horário, convidar vendedores, ensaio em massa (§3.10).
+
+#### As três modalidades
+
+| Modalidade | Como cobra no Mercado Pago | Fidelidade | Cancelamento |
+|---|---|---|---|
+| **Anual à vista** | Um pagamento único (Checkout Pro): Pix ou cartão, com opção de parcelar no cartão | 12 meses pagos de uma vez | Sem renovação automática: aviso 30, 7 e 1 dia antes de vencer, com link para renovar. Cancelar no meio do ano não devolve o valor (regra a confirmar no contrato) |
+| **Anual recorrente (cobrança mensal)** | Assinatura mensal (`/preapproval`, frequência 1 mês) no cartão | 12 meses | Antes de 12 meses: multa contratual sobre as mensalidades restantes (percentual a definir). Depois de 12 meses: renova por mais 12 no mesmo formato, salvo aviso |
+| **Mensal sem fidelidade** | Assinatura mensal no cartão | Nenhuma | A qualquer momento, sem multa. O acesso vai até o fim do mês já pago |
+
+- **Preço:** a mensal é o preço cheio; a anual recorrente tem desconto; a anual à vista tem o maior desconto. Valores e percentuais: decisão do Joel (§8).
+- **O que entra no pacote** (a definir com os preços): número de canais/WhatsApp, número de usuários (vendedores), volume de IA incluso por mês e o que acontece acima dele. Base já combinada na v1.1: cobrança por usuário + canal + consumo de IA.
+
+#### Regras de cobrança
+- **Inadimplência:** o Mercado Pago tenta de novo sozinho. O admin recebe aviso no app e por e-mail desde a primeira recusa. Depois da carência (sugestão: 10 dias), a empresa fica **suspensa**: entra só para ver e exportar; nada de novo é enviado (IA e vendedores param). **Mensagens de clientes continuam sendo recebidas e guardadas**, para não perder venda quando regularizar. Pagou → volta na hora.
+- **Cancelamento:** nunca apaga dados na hora. A empresa pode exportar tudo por 90 dias; depois, exclusão conforme a LGPD (com registro).
+- **Troca de plano:** subir de plano vale na hora (cobrança proporcional); descer vale no próximo ciclo.
+- **Console S7ven:** lista de assinaturas, status (em dia, em atraso, suspensa, cancelada), receita recorrente do mês (MRR), próximos vencimentos do anual à vista, inadimplentes.
+- **Nota fiscal:** emitida pela S7ven no início manualmente; automação com emissor parceiro na fase F (§7).
+
+#### Como fica por dentro
+- **App do Mercado Pago da conta S7ven** (criado pelo Joel, como foi feito para a IBLIFE): credenciais de teste e de produção e a assinatura secreta do webhook guardadas **só** como secrets do Supabase (R-70). Nada de token em nó do n8n (lição da auditoria de 14/12/2026).
+- **Edge functions próprias:** `criar-checkout` (gera a preferência ou a assinatura com `external_reference` = cadastro) e `mercadopago-webhook` (confere a assinatura `x-signature`, busca o pagamento na API do Mercado Pago antes de confiar, grava uma vez só por id de evento).
+- **Tabelas novas:** `planos` (com versão de preço), `assinaturas`, `cobrancas`, `pagamento_eventos` (idempotente), `empresas.situacao_cobranca`. Prazos (carência, avisos de vencimento, suspensão) no banco, com pg_cron, como o resto do produto.
+- **Landing page sem webhook aberto do n8n:** o formulário fala com uma edge function com validação, limite de tentativas e proteção contra robô.
+- Ensaio completo no **modo de teste** do Mercado Pago (aprovado, recusado, Pix vencido, estorno, cancelamento) antes de abrir para o público.
+
 ---
 
 ## 4. Nichos: onde o Chat Closer pode entrar
@@ -306,6 +342,7 @@ Cada nicho ganha um **pacote pronto**: prompt da IA, motivos de perda, modelo de
 |---|---|---|
 | **A · agora** | Piloto EP: P2 a P6 (escopo v1.1) **+ design system e redesenho de Caixa e Painel** | Em paralelo |
 | **A+** | **Agente de qualidade: análise diária por closer** (conversas escritas), logo após P5/P6 | Precisa do resultado do atendimento (P5) e do painel (P6). Na EP, ganha força depois da virada (P4), quando os vendedores atendem pela caixa |
+| **A++** | **Venda do Chat Closer**: landing page, planos (anual à vista, anual recorrente, mensal) e cobrança no Mercado Pago da S7ven (§3.12) | Depois da validação da EP em produção. Pré-requisitos do Joel: app do Mercado Pago, marca final, preços |
 | **B** | Catálogo e Pedido + Operação (reserva, Pix, separação por código de barras) | Base: planilha de estoque da EP já lida pelo n8n; serve à Droga Plus |
 | **C** | **Motor de Agenda** com SDR, sinal por Pix e várias unidades + pacotes oficina e clínica/estética | Referência de várias unidades: Ithera (~30 cidades). Para ela, a Cloud API do WhatsApp é pré-requisito |
 | **C+** | **Ligações pelo Chat Closer** (VoIP com gravação) + transcrição na análise diária | Junto com a Agenda/SDR: o "ligar agora" nasce gravado |
@@ -321,6 +358,7 @@ Cada nicho ganha um **pacote pronto**: prompt da IA, motivos de perda, modelo de
 - Emissor fiscal, gateway e conciliador parceiros: escolher na fase correspondente, comparando custo, API e cobertura da reforma tributária.
 - ERP prioritário para o conector (Bling, Tiny/Olist ou Omie), conforme a base de clientes.
 - Nome e marca final do produto (antes da landing page).
+- **Planos (§3.12):** preço da mensal; desconto da anual recorrente e da anual à vista (sugestão inicial: 15% e 25%); o que cada pacote inclui (canais, usuários, IA); parcelas no cartão do anual à vista; percentual da multa da anual recorrente; se há período de teste grátis; carência antes de suspender (sugestão: 10 dias).
 - Política de sinal da Ithera (devolve? em que prazo? crédito para remarcar?): levantar com a empresa antes da fase C.
 - Provedor de telefonia VoIP com gravação e API (custo por minuto, número local por cidade, gravação acessível por API).
 - Gateway de Pix para o sinal (precisa de Pix com vencimento, aviso de pagamento e devolução por API).
