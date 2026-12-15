@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   ROTULO_ATENDIMENTO, ROTULO_PRESENCA, estadoPresenca, textoPrazo,
@@ -9,6 +9,7 @@ import { REDES, ehRede } from './IconeRede';
 import { avisar } from '../lib/notificacoes';
 import { EnsaioMassa } from './EnsaioMassa';
 import { aplicarResposta, sugerirRespostas, type RespostaRapida } from '../lib/caixa';
+import { caminhoEnvio, formatarDuracao, formatarTamanho, formatoGravacao, tipoDoArquivo, validarArquivo, type TipoMidia } from '../lib/midia';
 
 export type Atendimento = {
   id: string;
@@ -263,8 +264,10 @@ export type Envio = {
   status: 'pendente' | 'enviando' | 'enviado' | 'falhou' | 'bloqueado' | 'descartado';
   erro: string | null;
   criado_em: string;
+  tipo?: 'texto' | 'imagem' | 'video' | 'audio' | 'documento';
+  midia_nome?: string | null;
 };
-export const CAMPOS_ENVIO = 'id, conversa_id, autor_membro_id, texto, status, erro, criado_em';
+export const CAMPOS_ENVIO = 'id, conversa_id, autor_membro_id, texto, status, erro, criado_em, tipo, midia_nome';
 
 export type Nota = { id: string; conversa_id: string; autor_membro_id: string; texto: string; mencoes: string[]; criado_em: string };
 export const CAMPOS_NOTA = 'id, conversa_id, autor_membro_id, texto, mencoes, criado_em';
@@ -324,10 +327,84 @@ function gravarRascunho(chave: string, texto: string) {
 }
 
 /** Caixa de texto da conversa: mensagem ao cliente (só o responsável, R-24) ou nota interna com @menção (R-13). */
+type Anexo = { arquivo: File; tipo: TipoMidia; previa: string | null };
+
+/** Sobe o arquivo na pasta da conversa e grava o envio; a entrega segue pelo mesmo caminho do texto. */
+async function enviarArquivo(empresaId: string, atendimento: Atendimento, arquivo: Blob, nome: string, tipo: TipoMidia, legenda: string): Promise<string | null> {
+  const mime = arquivo.type || 'application/octet-stream';
+  const id = crypto.randomUUID();
+  const caminho = caminhoEnvio(empresaId, atendimento.conversa_id, id, nome, mime);
+  const { error: erroUpload } = await supabase.storage.from('midia').upload(caminho, arquivo, { contentType: mime, upsert: false });
+  if (erroUpload) return 'Não foi possível subir o arquivo. Tente de novo.';
+  const { data, error } = await supabase.rpc('enviar_midia', {
+    p_atendimento: atendimento.id, p_versao: atendimento.versao, p_chave: id, p_tipo: tipo,
+    p_path: caminho, p_mime: mime, p_nome: nome, p_tamanho: arquivo.size, p_legenda: legenda || null,
+  });
+  if (error) return mensagemDeErro(error);
+  return entregar((data as { envio_id: string }).envio_id);
+}
+
+/** Gravação de áudio no navegador (como o microfone do WhatsApp). */
+function useGravador(aoTerminar: (audio: Blob, ext: string) => void) {
+  const [gravando, setGravando] = useState(false);
+  const [segundos, setSegundos] = useState(0);
+  const [erro, setErro] = useState<string | null>(null);
+  const gravador = useRef<MediaRecorder | null>(null);
+  const partes = useRef<Blob[]>([]);
+  const enviarAoParar = useRef(false);
+  const ext = useRef('webm');
+  const relogio = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (relogio.current) window.clearInterval(relogio.current);
+    gravador.current?.stream.getTracks().forEach((t) => t.stop());
+  }, []);
+
+  async function iniciar() {
+    setErro(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setErro('Este navegador não grava áudio.');
+      return;
+    }
+    try {
+      const fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const formato = formatoGravacao((m) => MediaRecorder.isTypeSupported(m));
+      ext.current = formato.ext;
+      const r = formato.mime ? new MediaRecorder(fluxo, { mimeType: formato.mime }) : new MediaRecorder(fluxo);
+      partes.current = [];
+      r.ondataavailable = (e) => { if (e.data.size > 0) partes.current.push(e.data); };
+      r.onstop = () => {
+        fluxo.getTracks().forEach((t) => t.stop());
+        if (relogio.current) window.clearInterval(relogio.current);
+        setGravando(false);
+        if (enviarAoParar.current && partes.current.length) aoTerminar(new Blob(partes.current, { type: (r.mimeType || formato.mime || 'audio/webm').split(';')[0] }), ext.current);
+      };
+      gravador.current = r;
+      r.start(250);
+      setSegundos(0);
+      setGravando(true);
+      const inicio = Date.now();
+      relogio.current = window.setInterval(() => {
+        const s = (Date.now() - inicio) / 1000;
+        setSegundos(s);
+        if (s >= 300) parar(true);
+      }, 250);
+    } catch {
+      setErro('Libere o microfone no cadeado da barra de endereço para gravar.');
+    }
+  }
+  function parar(enviar: boolean) {
+    enviarAoParar.current = enviar;
+    if (gravador.current?.state === 'recording') gravador.current.stop();
+  }
+  return { gravando, segundos, erro, iniciar, parar };
+}
+
 export function Compositor({
-  conversaId, atendimento, membroId, equipe, onMudou, respostas = [], nomeCliente, assinatura,
+  conversaId, empresaId, atendimento, membroId, equipe, onMudou, respostas = [], nomeCliente, assinatura,
 }: {
   conversaId: string;
+  empresaId?: string;
   atendimento: Atendimento | null;
   membroId: string | null;
   equipe: { id: string; nome: string }[];
@@ -349,6 +426,46 @@ export function Compositor({
   const sugestoes = modo === 'mensagem' ? sugerirRespostas(texto, respostas) : [];
   const [escolhida, setEscolhida] = useState(0);
   const usar = (r: RespostaRapida) => { mudarTexto(aplicarResposta(r.texto, nomeCliente)); setEscolhida(0); };
+  const [anexo, setAnexo] = useState<Anexo | null>(null);
+  const [arrastando, setArrastando] = useState(false);
+  const seletor = useRef<HTMLInputElement | null>(null);
+  const podeAnexar = modo === 'mensagem' && meu && Boolean(empresaId) && Boolean(atendimento);
+
+  useEffect(() => () => { if (anexo?.previa) URL.revokeObjectURL(anexo.previa); }, [anexo]);
+
+  function escolherArquivo(arquivo: File | null | undefined) {
+    if (!arquivo) return;
+    const problema = validarArquivo(arquivo);
+    if (problema) { setErro(problema); return; }
+    setErro(null);
+    const tipo = tipoDoArquivo(arquivo.type);
+    setAnexo({ arquivo, tipo, previa: tipo === 'imagem' || tipo === 'video' ? URL.createObjectURL(arquivo) : null });
+  }
+
+  const gravador = useGravador((audio, ext) => {
+    if (!atendimento || !empresaId) return;
+    setOcupado(true);
+    setErro(null);
+    void enviarArquivo(empresaId, atendimento, audio, `audio.${ext}`, 'audio', '').then((falha) => {
+      if (falha) setErro(falha);
+    }).finally(() => { setOcupado(false); onMudou(); });
+  });
+
+  async function enviarAnexo() {
+    if (!anexo || !atendimento || !empresaId || ocupado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const falha = await enviarArquivo(empresaId, atendimento, anexo.arquivo, anexo.arquivo.name || 'arquivo', anexo.tipo, texto.trim());
+      if (falha) { setErro(falha); return; }
+      setAnexo(null);
+      setTexto('');
+      gravarRascunho(chaveRascunho, '');
+    } finally {
+      setOcupado(false);
+      onMudou();
+    }
+  }
 
   function mudarTexto(v: string) {
     setTexto(v);
@@ -356,6 +473,7 @@ export function Compositor({
   }
 
   async function enviar() {
+    if (anexo && modo === 'mensagem') return enviarAnexo();
     const conteudo = texto.trim();
     if (!conteudo || ocupado) return;
     setOcupado(true);
@@ -384,7 +502,10 @@ export function Compositor({
   }
 
   return (
-    <div className={`compositor ${modo === 'nota' ? 'nota' : ''}`}>
+    <div className={`compositor ${modo === 'nota' ? 'nota' : ''} ${arrastando ? 'arrastando' : ''}`}
+      onDragOver={(e) => { if (podeAnexar && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setArrastando(true); } }}
+      onDragLeave={() => setArrastando(false)}
+      onDrop={(e) => { if (!podeAnexar) return; e.preventDefault(); setArrastando(false); escolherArquivo(e.dataTransfer.files[0]); }}>
       <div className="compositor-topo">
         <div className="abas" role="tablist" aria-label="Tipo de texto">
           <button role="tab" aria-selected={modo === 'mensagem'} className={`aba ${modo === 'mensagem' ? 'ativo' : ''}`} onClick={() => setModo('mensagem')}>Mensagem ao cliente</button>
@@ -416,9 +537,35 @@ export function Compositor({
           {responsavel ? `Esta conversa está com ${responsavel}.` : 'Esta conversa não está com você.'} O envio está bloqueado; seu rascunho fica guardado.
         </p>
       )}
+      {anexo && modo === 'mensagem' && (
+        <div className="anexo-previa">
+          {anexo.tipo === 'imagem' && anexo.previa && <img src={anexo.previa} alt="Prévia do anexo" />}
+          {anexo.tipo === 'video' && anexo.previa && <video src={anexo.previa} muted />}
+          {(anexo.tipo === 'documento' || anexo.tipo === 'audio') && <span className="anexo-icone" aria-hidden="true">📄</span>}
+          <span className="anexo-dados">
+            <strong>{anexo.arquivo.name || 'Arquivo'}</strong>
+            <span className="discreto">{formatarTamanho(anexo.arquivo.size)} · {({ imagem: 'foto', video: 'vídeo', audio: 'áudio', documento: 'documento' } as const)[anexo.tipo]}</span>
+          </span>
+          <button type="button" className="link" onClick={() => setAnexo(null)} aria-label="Tirar anexo">Tirar ✕</button>
+        </div>
+      )}
+      {gravador.gravando ? (
+        <div className="gravando" role="status" aria-live="polite">
+          <span className="ponto-gravando" aria-hidden="true" />
+          <span>Gravando {formatarDuracao(gravador.segundos)}</span>
+          <span className="espaco" />
+          <button type="button" className="secundario" onClick={() => gravador.parar(false)}>Cancelar</button>
+          <button type="button" onClick={() => gravador.parar(true)}>Enviar áudio</button>
+        </div>
+      ) : (
       <textarea
-        aria-label={modo === 'nota' ? 'Nota interna (não vai para o cliente)' : 'Mensagem ao cliente'}
-        placeholder={modo === 'nota' ? 'Nota para a equipe. O cliente não vê.' : 'Escreva a resposta… (Enter envia, Shift+Enter quebra linha, / para respostas rápidas)'}
+        aria-label={modo === 'nota' ? 'Nota interna (não vai para o cliente)' : anexo ? 'Legenda do anexo' : 'Mensagem ao cliente'}
+        onPaste={(e) => {
+          if (!podeAnexar) return;
+          const arquivo = Array.from(e.clipboardData.files)[0];
+          if (arquivo) { e.preventDefault(); escolherArquivo(arquivo); }
+        }}
+        placeholder={modo === 'nota' ? 'Nota para a equipe. O cliente não vê.' : anexo ? 'Escreva uma legenda (opcional)…' : 'Escreva a resposta… (Enter envia, Shift+Enter quebra linha, / para respostas rápidas)'}
         value={texto}
         onChange={(e) => mudarTexto(e.target.value)}
         onKeyDown={(e) => {
@@ -441,6 +588,7 @@ export function Compositor({
           }
         }}
       />
+      )}
       {modo === 'nota' && (
         <div className="mencoes" aria-label="Mencionar">
           <span className="discreto">Avisar:</span>
@@ -454,10 +602,29 @@ export function Compositor({
         </div>
       )}
       <div className="linha">
-        {erro ? <span role="alert" className="erro">{erro}</span> : <span />}
-        <button disabled={ocupado || bloqueado || !texto.trim()} onClick={() => void enviar()}>
-          {modo === 'nota' ? 'Salvar nota' : 'Enviar'}
-        </button>
+        {erro || gravador.erro ? <span role="alert" className="erro">{erro ?? gravador.erro}</span> : <span />}
+        <span className="botoes-envio">
+          {podeAnexar && !gravador.gravando && (
+            <>
+              <input ref={seletor} type="file" hidden accept="image/*,video/mp4,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,audio/*"
+                onChange={(e) => { escolherArquivo(e.target.files?.[0]); e.target.value = ''; }} />
+              <button type="button" className="secundario icone" aria-label="Anexar foto, vídeo ou arquivo" title="Anexar foto, vídeo ou arquivo"
+                disabled={ocupado} onClick={() => seletor.current?.click()}>
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3 3 0 0 1 5 5l-9 9a1.5 1.5 0 0 1-2-2l8-8" /></svg>
+              </button>
+              {!anexo && !texto.trim() && (
+                <button type="button" className="secundario icone" aria-label="Gravar áudio" title="Gravar áudio" disabled={ocupado} onClick={() => void gravador.iniciar()}>
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+                </button>
+              )}
+            </>
+          )}
+          {!gravador.gravando && (
+            <button disabled={ocupado || bloqueado || (!texto.trim() && !(anexo && modo === 'mensagem'))} onClick={() => void enviar()}>
+              {ocupado && anexo ? 'Enviando…' : modo === 'nota' ? 'Salvar nota' : 'Enviar'}
+            </button>
+          )}
+        </span>
       </div>
     </div>
   );

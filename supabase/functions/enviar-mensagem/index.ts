@@ -3,7 +3,7 @@
 // 1) Confere a sessão do usuário.
 // 2) Reivindica o envio (pendente → enviando, uma vez só) com a chave secreta; o banco confere de novo
 //    responsável e versão e bloqueia quem perdeu o atendimento.
-// 3) Manda à WAHA do canal (POST /api/sendText) com a chave do secret em canais.segredo_api_ref (R-12).
+// 3) Manda à WAHA do canal (sendText, ou sendImage/sendVideo/sendFile/sendVoice para anexos) com a chave do secret em canais.segredo_api_ref (R-12).
 // 4) Devolve o resultado ao banco (enviado com o id da WAHA, ou falhou com o motivo para reenviar).
 // Canal `simulado` (ensaio): não chama a WAHA; confirma na hora ou, com #falha, falha só na 1ª tentativa.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -65,7 +65,10 @@ Deno.serve(async (req) => {
     console.error('canal_reivindicar_envio', erroAlvo.message);
     return responder(500, { ok: false, erro: 'Não foi possível preparar o envio.' });
   }
-  const a = alvo as { ok: boolean; motivo?: string; tentativa?: number; tipo?: string; texto?: string; chat_id?: string; sessao?: string; url_base?: string; segredo_api_ref?: string };
+  const a = alvo as {
+    ok: boolean; motivo?: string; tentativa?: number; tipo?: string; texto?: string; chat_id?: string; sessao?: string; url_base?: string; segredo_api_ref?: string;
+    envio_tipo?: string; midia_path?: string | null; midia_mime?: string | null; midia_nome?: string | null;
+  };
   if (!a.ok) {
     const motivo = a.motivo ?? '';
     if (motivo.startsWith('status_')) return responder(200, { ok: true, status: motivo.slice(7), repetido: true });
@@ -94,23 +97,45 @@ Deno.serve(async (req) => {
     return responder(502, { ok: false, erro: 'Canal sem chave da WAHA configurada.' });
   }
 
+  // Mídia: a WAHA baixa o arquivo por uma URL assinada de 10 min (bucket privado).
+  let rota = '/api/sendText';
+  let corpoWaha: Record<string, unknown> = { session: a.sessao, chatId: a.chat_id, text: a.texto, linkPreview: true };
+  const tipoEnvio = a.envio_tipo ?? 'texto';
+  if (tipoEnvio !== 'texto') {
+    const { data: assinada, error: erroUrl } = await banco.storage.from('midia').createSignedUrl(a.midia_path ?? '', 600);
+    if (erroUrl || !assinada?.signedUrl) {
+      await concluir(false, null, 'Arquivo não encontrado no armazenamento.');
+      return responder(502, { ok: false, erro: 'Não encontrei o arquivo. Anexe de novo.' });
+    }
+    const arquivo = { mimetype: a.midia_mime ?? 'application/octet-stream', url: assinada.signedUrl, filename: a.midia_nome ?? 'arquivo' };
+    const legenda = a.texto ? { caption: a.texto } : {};
+    if (tipoEnvio === 'imagem') { rota = '/api/sendImage'; corpoWaha = { session: a.sessao, chatId: a.chat_id, file: arquivo, ...legenda }; }
+    else if (tipoEnvio === 'video') { rota = '/api/sendVideo'; corpoWaha = { session: a.sessao, chatId: a.chat_id, file: arquivo, ...legenda, convert: false, asNote: false }; }
+    else if (tipoEnvio === 'audio') {
+      const ogg = (a.midia_mime ?? '').startsWith('audio/ogg');
+      rota = '/api/sendVoice';
+      corpoWaha = { session: a.sessao, chatId: a.chat_id, file: { mimetype: ogg ? 'audio/ogg; codecs=opus' : arquivo.mimetype, url: arquivo.url }, convert: !ogg };
+    } else { rota = '/api/sendFile'; corpoWaha = { session: a.sessao, chatId: a.chat_id, file: arquivo, ...legenda }; }
+  }
+
   try {
-    const resposta = await fetch(`${a.url_base}/api/sendText`, {
+    const resposta = await fetch(`${a.url_base}${rota}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Api-Key': chaveApi },
-      body: JSON.stringify({ session: a.sessao, chatId: a.chat_id, text: a.texto, linkPreview: true }),
-      signal: AbortSignal.timeout(20000),
+      body: JSON.stringify(corpoWaha),
+      signal: AbortSignal.timeout(tipoEnvio === 'texto' ? 20000 : 45000),
     });
     const corpo = await resposta.json().catch(() => null);
     if (!resposta.ok) {
       const detalhe = corpo && typeof corpo === 'object' ? JSON.stringify(corpo).slice(0, 200) : '';
-      await concluir(false, null, `WAHA respondeu ${resposta.status}${detalhe ? `: ${detalhe}` : ''}`);
-      return responder(502, { ok: false, erro: `O WhatsApp não aceitou a mensagem (${resposta.status}). Tente reenviar.` });
+      const semPlus = tipoEnvio !== 'texto' && /plus/i.test(detalhe);
+      await concluir(false, null, semPlus ? 'Este WhatsApp (WAHA) não envia arquivos: precisa da versão Plus.' : `WAHA respondeu ${resposta.status}${detalhe ? `: ${detalhe}` : ''}`);
+      return responder(502, { ok: false, erro: semPlus ? 'Este WhatsApp ainda não envia arquivos (WAHA sem a versão Plus).' : `O WhatsApp não aceitou a mensagem (${resposta.status}). Tente reenviar.` });
     }
     await concluir(true, idDoEnvio(corpo), null);
     return responder(200, { ok: true, status: 'enviado' });
   } catch (e) {
-    const motivo = e instanceof Error && e.name === 'TimeoutError' ? 'A WAHA não respondeu em 20 s.' : 'Falha de conexão com a WAHA.';
+    const motivo = e instanceof Error && e.name === 'TimeoutError' ? 'A WAHA demorou demais para responder.' : 'Falha de conexão com a WAHA.';
     await concluir(false, null, motivo);
     return responder(502, { ok: false, erro: `${motivo} Tente reenviar.` });
   }

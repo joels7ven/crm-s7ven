@@ -341,3 +341,18 @@ button.pequeno { height: 32px; padding: 0 10px; font-size: 13px; justify-self: s
   .cabecalho-conversa { padding: 10px 12px; }
   .mensagens, .compositor { padding-left: 12px; padding-right: 12px; }
 }
+/* Anexos e áudio na caixa de texto */
+.compositor.arrastando { outline: 2px dashed var(--primaria); outline-offset: -6px; }
+.botoes-envio { display: inline-flex; gap: 8px; align-items: center; }
+button.icone { width: 40px; padding: 0; display: inline-grid; place-items: center; }
+.anexo-previa { display: flex; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie-2); }
+.anexo-previa img, .anexo-previa video { width: 64px; height: 64px; object-fit: cover; border-radius: var(--raio-p); }
+.anexo-icone { width: 64px; height: 64px; display: grid; place-items: center; font-size: 28px; background: var(--neutro-suave); border-radius: var(--raio-p); }
+.anexo-dados { flex: 1; min-width: 0; display: grid; }
+.anexo-dados strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gravando { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border: 1px solid var(--critico); border-radius: var(--raio); background: var(--critico-suave); color: var(--critico); font-weight: 600; font-variant-numeric: tabular-nums; }
+.gravando .espaco { flex: 1; }
+.gravando button { height: 34px; }
+.ponto-gravando { width: 10px; height: 10px; border-radius: 50%; background: var(--critico); animation: piscar 1s infinite; }
+@keyframes piscar { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .ponto-gravando { animation: none; } }

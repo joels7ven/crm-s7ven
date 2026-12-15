@@ -431,7 +431,10 @@ export function Caixa() {
                 {envios.map((e) => (
                   <article key={e.id} className={`balao saida origem-vendedor ${e.status === 'falhou' || e.status === 'bloqueado' ? 'envio-falhou' : 'envio-pendente'}`}>
                     <span className="autor">{equipe.find((m) => m.id === e.autor_membro_id)?.nome ?? 'Vendedor'}</span>
-                    <p>{e.texto}</p>
+                    {e.tipo && e.tipo !== 'texto' && (
+                      <span className="midia-aviso">{({ imagem: '📷 Foto', video: '🎥 Vídeo', audio: '🎤 Áudio', documento: `📄 ${e.midia_nome ?? 'Documento'}` } as const)[e.tipo]}</span>
+                    )}
+                    {e.texto && <p>{e.texto}</p>}
                     <span className={`status-envio ${e.status === 'falhou' || e.status === 'bloqueado' ? 'erro' : 'discreto'}`}>
                       {ROTULO_ENVIO[e.status]}{e.erro && e.status === 'falhou' ? ` · ${e.erro}` : ''}
                     </span>
@@ -454,7 +457,7 @@ export function Caixa() {
                 ))}
                 <div ref={fim} />
               </div>
-              <Compositor key={`${conversaAberta.id}-${versaoRascunho}`} conversaId={conversaAberta.id} atendimento={atendimentoAberto}
+              <Compositor key={`${conversaAberta.id}-${versaoRascunho}`} conversaId={conversaAberta.id} empresaId={empresaId} atendimento={atendimentoAberto}
                 membroId={eu?.id ?? null} equipe={equipe} onMudou={() => setRecargaConversa((r) => r + 1)}
                 respostas={respostas} nomeCliente={conversaAberta.contatos?.nome || conversaAberta.contatos?.nome_whatsapp}
                 assinatura={previaAssinatura(meuNome, assinar)} />

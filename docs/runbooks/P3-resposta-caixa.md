@@ -115,3 +115,10 @@ Cliente fictício → atendimento distribuído ao vendedor (versão 1) → `envi
 - `configurar_assinatura`: EP → "Atendimento EP"; Ensaio → "Atendimento Ensaio"; assinatura ligada nas duas.
 - Atenção: nenhum membro tem nome no perfil ainda, então a assinatura sai vazia (mensagem sem *Nome:*) até cada um preencher "Nome que o cliente vê" no menu do perfil, ou o admin em Equipe.
 - Testes: `p3_caixa_final.sql` (assinatura e eco limpo, nome de exibição, aguardando e retomada, respostas rápidas A/B/sem vínculo/anônimo, editar contato, auditoria) + suíte completa 8/8; vitest 49; lint 0; typecheck; build.
+
+## 15/12/2026 — anexos e áudio pela Caixa (Claude)
+- Migration `20261215210000_p3_envio_midia.sql` (envios.tipo/midia_*, `enviar_midia`, entrega e vínculo de mídia, política `midia_enviar` no Storage) e GRANT `20261215210100` aplicados; versões conciliadas; md5 das 4 funções conferido.
+- Edge function `enviar-mensagem` v7: sendImage, sendVideo, sendFile e sendVoice com URL assinada de 10 min. Áudio gravado em OGG vai sem conversão; WebM/MP4 (Chrome/Safari) vai com `convert: true`.
+- Envio de arquivos pela WAHA exige a versão **Plus**. Sem ela, o envio falha com o aviso "WAHA sem a versão Plus" e o texto continua normal. Loja de ensaio (canal simulado) funciona sem WAHA.
+- Depois: 10 envios (todos texto), 1.283 mensagens.
+- Testes: `p3_envio_midia.sql` + suíte 9/9; vitest 54; lint 0; typecheck; build; deno check.
