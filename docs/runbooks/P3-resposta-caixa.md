@@ -107,3 +107,11 @@ Cliente fictício → atendimento distribuído ao vendedor (versão 1) → `envi
 - A caixa de texto abre sempre em **Mensagem ao cliente** (antes abria em Nota interna quando a conversa ainda não estava com o vendedor).
 - O vendedor entra na Caixa já no filtro **Minhas**.
 - **Fila sem vendedor:** se um cliente esperar mais que o prazo de resposta (5 min) na fila com a loja aberta e ninguém disponível, a gestão recebe um aviso único e pode atribuir na mão pelo filtro "Na fila" (Transferir para um vendedor). Migration `20261213130000_p3_aviso_fila.sql` aplicada e conciliada; md5 de `processar_prazos` igual ao arquivo.
+
+## 15/12/2026 — Caixa final (design aprovado) · ativação (Claude)
+- Antes: 10 envios, 1.276 mensagens, 0 atendimentos abertos, 3 crons, última migration 20261214060000.
+- Aplicadas `20261215190000_p3_caixa_final.sql` e `20261215190100_p3_grant_caixa_final.sql` (versões conciliadas). md5 de `prosrc` das 12 funções conferido com o arquivo.
+- GRANT junto com o banco: o app antigo não chama as funções novas, então liberar antes do Implantar não muda nada para quem está usando.
+- `configurar_assinatura`: EP → "Atendimento EP"; Ensaio → "Atendimento Ensaio"; assinatura ligada nas duas.
+- Atenção: nenhum membro tem nome no perfil ainda, então a assinatura sai vazia (mensagem sem *Nome:*) até cada um preencher "Nome que o cliente vê" no menu do perfil, ou o admin em Equipe.
+- Testes: `p3_caixa_final.sql` (assinatura e eco limpo, nome de exibição, aguardando e retomada, respostas rápidas A/B/sem vínculo/anônimo, editar contato, auditoria) + suíte completa 8/8; vitest 49; lint 0; typecheck; build.
