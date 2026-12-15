@@ -70,3 +70,9 @@ IA responde antes do repasse · o cartão-resumo aparece · voltar para `link` r
 
 ### Ordem proposta
 Fazer 1–4 **antes da virada**, para mudar o prompt da IA uma vez só (vendas e financeiro pela Caixa). Tarefa do Joel: conectar o número do Financeiro na WAHA (QR code) quando o canal estiver pronto.
+
+## 15/12/2026 — calendário da EP cadastrado (Claude, com OK do Joel)
+- `salvar_expediente` e `salvar_feriado` executados como admin da EP (auditoria gravada): seg–sex 07:00–18:00, sáb 07:00–12:00, domingo fechado; 10 feriados fixos (incl. 13/05 Aniversário de Tangará da Serra) + Sexta-feira Santa (Páscoa −2). Mesma tabela do fluxo `consultores_vendas`.
+- Conferência (`status_expediente`): terça 15/12 16:30 aberta; 13/05/2027 feriado; Sexta-feira Santa 2027 feriado, reabre sábado 07:00.
+- Consultores: dependem dos e-mails para o convite (membro exige usuário). Ao aceitar, cadastrar escala = expediente da loja e almoço seg–sex (sábado sem almoço):
+  Alan Maran 11:45–13:15 · Angelo Rubens 12:30–14:00 · Nayara Figueiredo 12:30–14:00 · Jozélio Ciríaco 11:00–12:30 · Denis Garcia 11:00–12:30.
