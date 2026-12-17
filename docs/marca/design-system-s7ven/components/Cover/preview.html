@@ -1,0 +1,31 @@
+<!-- @dsCard height=300 -->
+<style>
+html,body{margin:0;background:var(--ground)}
+.wrap{position:relative;width:960px;height:300px;overflow:hidden;background:var(--ground)}
+svg{position:absolute;left:0;top:0}
+.b-ice{fill:var(--ice)}.b-cyan{fill:var(--cyan)}.b-teal{fill:var(--teal)}.b-deep{fill:var(--deep-teal)}.b-surf{fill:var(--surface)}
+.dot{fill:var(--abyss)}.dot2{fill:var(--cyan)}
+.name{position:absolute;left:40px;bottom:72px;max-width:440px;margin:0;font-family:var(--font-display,"Urbanist",sans-serif);font-weight:800;font-size:96px;line-height:.9;color:var(--ink);letter-spacing:-1px}
+.tag{position:absolute;left:44px;bottom:40px;max-width:440px;margin:0;font-family:"Montserrat",sans-serif;font-size:13px;letter-spacing:.42em;text-transform:uppercase;color:var(--muted)}
+</style>
+<div class="wrap">
+<svg width="960" height="300" viewBox="0 0 960 300">
+<!-- blocks: ice, cyan, teal, deep-teal slabs (space-16 multiples) cut on a slant like the 7 of the wordmark
+     arrangement: staggered diagonal slabs bleeding off top and bottom right of x=480, a surface block behind
+     pattern: dot grid at space-6 pitch in abyss/cyan — the dotted texture of the campaign art (precise, technical)
+     scales: space-6 pitch, space-16 slab widths, radius 0 (the wordmark is cut square) -->
+<rect class="b-surf" x="520" y="0" width="440" height="300"/>
+<polygon class="b-ice" points="600,0 664,0 584,300 520,300"/>
+<polygon class="b-cyan" points="700,0 828,0 748,300 620,300"/>
+<polygon class="b-teal" points="864,0 960,0 960,120 832,300 784,300"/>
+<polygon class="b-deep" points="960,140 960,300 860,300"/>
+<g>
+<circle class="dot" cx="540" cy="24" r="2"/><circle class="dot" cx="564" cy="24" r="2"/><circle class="dot" cx="540" cy="48" r="2"/><circle class="dot" cx="564" cy="48" r="2"/>
+<circle class="dot" cx="540" cy="72" r="2"/><circle class="dot" cx="564" cy="72" r="2"/><circle class="dot" cx="540" cy="96" r="2"/><circle class="dot" cx="564" cy="96" r="2"/>
+<circle class="dot2" cx="900" cy="216" r="2"/><circle class="dot2" cx="924" cy="216" r="2"/><circle class="dot2" cx="900" cy="240" r="2"/><circle class="dot2" cx="924" cy="240" r="2"/>
+<circle class="dot2" cx="900" cy="264" r="2"/><circle class="dot2" cx="924" cy="264" r="2"/><circle class="dot2" cx="948" cy="240" r="2"/><circle class="dot2" cx="948" cy="264" r="2"/>
+</g>
+</svg>
+<h1 class="name">S7ven</h1>
+<p class="tag">Comunicação</p>
+</div>

@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-19T15:45:00Z"
+ },
+ "title": "S7ven Comunicação",
+ "namespace": "S7ven",
+ "libraries": [],
+ "sections": {},
+ "groups": [
+  "Logos"
+ ],
+ "assetGroups": {
+  "Logos": {
+   "name": "Logos",
+   "tile": "l",
+   "order": [
+    "s7ven-logo.png"
+   ],
+   "files": {
+    "s7ven-logo.png": {
+     "name": "s7ven-logo.png",
+     "blob": "01dd05117bcc3c6224acbd3da83723f4",
+     "size": 22729,
+     "type": "image/png"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Ithera",
+  "at": "2026-11-19T15:45:00Z",
+  "via": "Cowork",
+  "note": "Sistema inicial a partir do logo e de uma arte de campanha"
+ }
+}
