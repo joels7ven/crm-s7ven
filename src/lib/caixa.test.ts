@@ -70,3 +70,14 @@ describe('caixa final', () => {
     expect(aplicarResposta('Oi {{ nome }}!', null)).toBe('Oi!');
   });
 });
+
+describe('tela inicial', () => {
+  it('saudação pelo horário da empresa e minutos de espera', async () => {
+    const { saudacao, minutosDesde } = await import('../pages/PainelInicio');
+    expect(saudacao('America/Cuiaba', new Date('2026-12-24T13:00:00Z'))).toBe('Bom dia');
+    expect(saudacao('America/Cuiaba', new Date('2026-12-24T17:00:00Z'))).toBe('Boa tarde');
+    expect(saudacao('America/Cuiaba', new Date('2026-12-24T23:30:00Z'))).toBe('Boa noite');
+    expect(minutosDesde('2026-12-24T13:00:00Z', Date.parse('2026-12-24T13:04:30Z'))).toBe(4);
+    expect(minutosDesde(null)).toBe(0);
+  });
+});

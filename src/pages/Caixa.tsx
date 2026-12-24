@@ -14,6 +14,7 @@ import { CartaoResumo } from './CartaoResumo';
 import { avisar, iniciais, previaCurta } from '../lib/notificacoes';
 import { Moldura } from './Moldura';
 import { PainelContato } from './PainelContato';
+import { PainelInicio } from './PainelInicio';
 
 type Contato = { nome: string | null; nome_whatsapp: string | null; telefone: string | null };
 type Conversa = {
@@ -407,7 +408,12 @@ export function Caixa() {
         </section>
 
         <main className="caixa-conversa" aria-label="Mensagens">
-          {!conversaAberta && <p className="discreto centro-texto">Escolha uma conversa.</p>}
+          {!conversaAberta && (
+            <PainelInicio empresaId={empresaId} fuso={fuso} souGestao={souGestao} membroId={eu?.id ?? null}
+              primeiroNome={(meuNome || '').trim().split(/\s+/)[0] ?? ''} conversas={conversas} atendimentos={atendimentos}
+              equipe={vendedores} expediente={expediente} onAbrir={(id) => refAbrir.current(id)}
+              onFiltrar={(f) => setFiltro(souGestao ? f : f === 'atendimento' || f === 'fila' ? 'minhas' : f)} />
+          )}
           {conversaAberta && (
             <>
               <header className="cabecalho-conversa">
