@@ -76,3 +76,10 @@ Fazer 1–4 **antes da virada**, para mudar o prompt da IA uma vez só (vendas e
 - Conferência (`status_expediente`): terça 15/12 16:30 aberta; 13/05/2027 feriado; Sexta-feira Santa 2027 feriado, reabre sábado 07:00.
 - Consultores: dependem dos e-mails para o convite (membro exige usuário). Ao aceitar, cadastrar escala = expediente da loja e almoço seg–sex (sábado sem almoço):
   Alan Maran 11:45–13:15 · Angelo Rubens 12:30–14:00 · Nayara Figueiredo 12:30–14:00 · Jozélio Ciríaco 11:00–12:30 · Denis Garcia 11:00–12:30.
+
+## 24/12/2026 ~10:00 (Cuiabá) — ajustes de fim de ano no n8n da EP (Claude, a pedido do Joel)
+- `consultores_vendas` › Disponiveis: Nayara com `ausenteAte: "2027-01-04"` (fora da fila; volta sozinha em 05/01). Calendário com meio expediente em 24/12 e 31/12 (07:00–12:00).
+- `01 - EP AGRO (WAHA)` › Normalizar WAHA: mesmo calendário + saudação para a IA com a loja fechada ("Feliz Natal" 24–25/12, "Feliz Ano Novo" 31/12–01/01), que deixa de valer sozinha depois das datas.
+- O rascunho do fluxo 01 tinha alterações não publicadas do editor em "Na lista Não responder?" e "Tipo de mensagem"; voltaram aos parâmetros publicados antes de publicar (só o Normalizar mudou).
+- Código testado localmente (luxon) para 24/12 a 05/01: retornos "sábado (26/12) às 07:00" e "sábado (02/01) às 07:00"; Nayara pulada até 04/01 e de volta em 05/01. Código salvo conferido byte a byte com o testado e publicado. Fluxo 04 sem mudança (abre às 07:05 nos dias de meio expediente).
+- Pendente: exceções de 24/12 e 31/12 no calendário do Chat Closer (conector do Supabase sem permissão nesta sessão). Não afeta a EP enquanto o modo for "link".
