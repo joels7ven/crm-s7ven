@@ -3,14 +3,18 @@ insert into auth.users(id,email) values
 ('00000000-0000-0000-0000-000000000001','a@teste.local'),
 ('00000000-0000-0000-0000-000000000002','b@teste.local'),
 ('00000000-0000-0000-0000-000000000003','sem@teste.local'),
-('00000000-0000-0000-0000-000000000004','vendedor@teste.local');
+('00000000-0000-0000-0000-000000000004','vendedor@teste.local'),
+('00000000-0000-0000-0000-000000000006','admin-sem-s7ven@teste.local');
+-- 25/12/2026: ensaio é ferramenta só da equipe S7ven (plataforma). O usuário 1 é da S7ven e admin da loja de ensaio.
+insert into public.plataforma_usuarios(usuario_id) values ('00000000-0000-0000-0000-000000000001');
 insert into public.empresas(id,nome,slug,atraso_abertura_min) values
 ('10000000-0000-0000-0000-000000000001','Ensaio A','ensaio-a',0),
 ('10000000-0000-0000-0000-000000000002','Empresa B','empresa-b',0);
 insert into public.membros(id,empresa_id,usuario_id,papel) values
 ('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','admin'),
 ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','admin'),
-('30000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','vendedor');
+('30000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','vendedor'),
+('30000000-0000-0000-0000-000000000006','10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000006','admin');
 insert into public.canais(id,empresa_id,nome,tipo,rede,sessao,url_base,segredo_hmac_ref,segredo_api_ref) values
 ('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','WhatsApp simulado','simulado','whatsapp','ensaio-a','https://teste.local','TESTE','TESTE'),
 ('20000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','Instagram simulado','simulado','instagram','ensaio-ig','https://teste.local','TESTE','TESTE');
@@ -68,6 +72,12 @@ set local role authenticated;
 select teste.ok(teste.contar('public.push_inscricoes')=0 and teste.contar('public.ensaio_lotes')=0 and teste.contar('public.ensaio_itens')=0,'sem vínculo não lê');
 select teste.recusa('select * from public.push_outbox','sem vínculo não lê outbox');
 select teste.recusa($q$select public.push_inscrever('10000000-0000-0000-0000-000000000001',gen_random_uuid(),'https://fcm.googleapis.com/sem',repeat('A',87),repeat('B',22))$q$,'sem vínculo não inscreve');
+reset role;
+select teste.entrar('00000000-0000-0000-0000-000000000006');
+set local role authenticated;
+select teste.ok(teste.contar('public.ensaio_lotes')=0 and teste.contar('public.ensaio_itens')=0,'admin que não é da S7ven não lê ensaio');
+select teste.recusa($q$select public.ensaio_iniciar('10000000-0000-0000-0000-000000000001',gen_random_uuid(),1,0,array['20000000-0000-0000-0000-000000000001']::uuid[])$q$,'admin que não é da S7ven não cria ensaio');
+select teste.recusa($q$select public.ensaio_limpar('10000000-0000-0000-0000-000000000001')$q$,'admin que não é da S7ven não limpa ensaio');
 reset role;
 select teste.entrar('00000000-0000-0000-0000-000000000004');
 set local role authenticated;

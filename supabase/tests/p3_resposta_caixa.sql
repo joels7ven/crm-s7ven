@@ -286,9 +286,21 @@ insert into public.canais (id, empresa_id, tipo, nome, sessao, url_base, segredo
   ('20000000-0000-0000-0000-0000000000e1', '10000000-0000-0000-0000-00000000000a', 'simulado', 'Ensaio', 'ensaio', 'https://simulado.local', 'SEM_HMAC', 'SEM_API');
 update public.presencas set ultimo_sinal_em = now(), pausa_ate = null;
 update public.membros set capacidade = 5 where papel = 'vendedor';
+-- 25/12/2026: só a equipe S7ven (plataforma) simula; o gestor da loja não.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f7', 's7ven@teste.local');
+insert into public.plataforma_usuarios (usuario_id) values ('00000000-0000-0000-0000-0000000000f7');
 select teste.entrar('00000000-0000-0000-0000-0000000000a3');
 set local role authenticated;
-select teste.ok((public.ensaio_mensagem_cliente('20000000-0000-0000-0000-0000000000e1', '+55 65 99000-0099', 'Cliente Teste', 'Quero ração de 15 kg') ->> 'status') = 'em_atendimento', 'gestor simula cliente e a conversa é distribuída');
+do $$
+begin
+  perform public.ensaio_mensagem_cliente('20000000-0000-0000-0000-0000000000e1', '5565990000096', 'X', 'oi');
+  raise exception 'FALHOU: gestor não simula cliente';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+select teste.entrar('00000000-0000-0000-0000-0000000000f7');
+set local role authenticated;
+select teste.ok((public.ensaio_mensagem_cliente('20000000-0000-0000-0000-0000000000e1', '+55 65 99000-0099', 'Cliente Teste', 'Quero ração de 15 kg') ->> 'status') = 'em_atendimento', 'equipe S7ven simula cliente e a conversa é distribuída');
 do $$
 begin
   perform public.ensaio_mensagem_cliente('20000000-0000-0000-0000-00000000000a', '5565990000099', 'X', 'oi');
@@ -309,7 +321,7 @@ select teste.ok((select nome_whatsapp from public.contatos where telefone = '556
 select teste.ok((select rede from public.conversas c join public.contatos ct on ct.id = c.contato_id where ct.telefone = '5565990000099') = 'whatsapp', 'conversa herda o canal (WhatsApp)');
 insert into public.canais (id, empresa_id, tipo, rede, nome, sessao, url_base, segredo_hmac_ref, segredo_api_ref) values
   ('20000000-0000-0000-0000-0000000000e2', '10000000-0000-0000-0000-00000000000a', 'simulado', 'instagram', 'Instagram de ensaio', 'ensaio-ig', 'https://simulado.local', 'SEM_HMAC', 'SEM_API');
-select teste.entrar('00000000-0000-0000-0000-0000000000a3');
+select teste.entrar('00000000-0000-0000-0000-0000000000f7');
 set local role authenticated;
 select public.ensaio_mensagem_cliente('20000000-0000-0000-0000-0000000000e2', '5565990000097', 'Cliente do Direct', 'Vi no Instagram');
 reset role;
