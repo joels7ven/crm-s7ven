@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       } else {
         const caminho = `/empresa/${item.empresa_id}/caixa${item.conversa_id ? `?conversa=${item.conversa_id}` : ''}`;
         const pedido = webpush.generateRequestDetails({ endpoint: item.endpoint, keys: { p256dh: item.p256dh, auth: item.auth } },
-          JSON.stringify({ id: item.id, usuario: item.usuario_id, titulo: titulos[item.tipo] ?? 'Novo aviso', texto: 'Abra o Chat Closer para ver.', url: caminho }),
+          JSON.stringify({ id: item.id, usuario: item.usuario_id, titulo: titulos[item.tipo] ?? 'Novo aviso', texto: 'Abra o Clozr para ver.', url: caminho }),
           { vapidDetails: { subject, publicKey, privateKey }, TTL: 3600, urgency: 'high' });
         const resposta = await fetch(item.endpoint, { method: 'POST', headers: pedido.headers as Record<string,string>,
           body: pedido.body ? new Uint8Array(pedido.body) : undefined, redirect: 'error', signal: AbortSignal.timeout(10000) });

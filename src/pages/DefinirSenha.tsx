@@ -6,10 +6,10 @@ import { supabase } from '../lib/supabase';
 const TIPOS_ACEITOS: EmailOtpType[] = ['invite', 'recovery', 'signup', 'magiclink', 'email_change'];
 
 const TEXTO_POR_TIPO: Partial<Record<EmailOtpType, string>> = {
-  invite: 'Você foi convidado para o Chat Closer.',
+  invite: 'Você foi convidado para o Clozr.',
   recovery: 'Vamos criar uma nova senha para você.',
   signup: 'Vamos confirmar o seu e-mail.',
-  magiclink: 'Seu acesso ao Chat Closer está pronto.',
+  magiclink: 'Seu acesso ao Clozr está pronto.',
   email_change: 'Vamos confirmar o seu novo e-mail.',
 };
 /** Tipos que terminam com a pessoa escolhendo uma senha; os outros só entram no app. */

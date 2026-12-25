@@ -19,7 +19,7 @@ export type Aviso = {
 type Ouvinte = (a: Aviso) => void;
 const ouvintes = new Set<Ouvinte>();
 let naoVistos = 0;
-const tituloBase = typeof document === 'undefined' ? 'Chat Closer' : document.title;
+const tituloBase = typeof document === 'undefined' ? 'Clozr' : document.title;
 
 function ler(chave: string, padrao: string): string {
   try {

@@ -103,7 +103,7 @@ export function CanaisEmpresa({ empresaId, fuso }: { empresaId: string; fuso: st
                 <p className="discreto">Último erro ({formatarMomento(c.ultimo_erro_em, fuso)}): {c.ultimo_erro}</p>
               )}
               <label>
-                URL do webhook (WAHA → Chat Closer)
+                URL do webhook (WAHA → Clozr)
                 <input readOnly value={urlWebhook(c.canal_id)} onFocus={(e) => e.currentTarget.select()} />
               </label>
             </li>
