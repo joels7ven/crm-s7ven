@@ -15,6 +15,7 @@ import { avisar, iniciais, previaCurta } from '../lib/notificacoes';
 import { Moldura } from './Moldura';
 import { PainelContato } from './PainelContato';
 import { PainelInicio } from './PainelInicio';
+import { PainelGestao } from './PainelGestao';
 
 type Contato = { nome: string | null; nome_whatsapp: string | null; telefone: string | null };
 type Conversa = {
@@ -408,11 +409,16 @@ export function Caixa() {
         </section>
 
         <main className="caixa-conversa" aria-label="Mensagens">
-          {!conversaAberta && (
-            <PainelInicio empresaId={empresaId} fuso={fuso} souGestao={souGestao} membroId={eu?.id ?? null}
+          {!conversaAberta && souGestao && (
+            <PainelGestao empresaId={empresaId} fuso={fuso} primeiroNome={(meuNome || '').trim().split(/\s+/)[0] ?? ''}
+              conversas={conversas} atendimentos={atendimentos} equipe={vendedores} expediente={expediente}
+              onAbrir={(id) => refAbrir.current(id)} onFiltrar={(f) => setFiltro(f)} />
+          )}
+          {!conversaAberta && !souGestao && (
+            <PainelInicio empresaId={empresaId} fuso={fuso} membroId={eu?.id ?? null}
               primeiroNome={(meuNome || '').trim().split(/\s+/)[0] ?? ''} conversas={conversas} atendimentos={atendimentos}
-              equipe={vendedores} expediente={expediente} onAbrir={(id) => refAbrir.current(id)}
-              onFiltrar={(f) => setFiltro(souGestao ? f : f === 'atendimento' || f === 'fila' ? 'minhas' : f)} />
+              expediente={expediente} onAbrir={(id) => refAbrir.current(id)}
+              onFiltrar={(f) => setFiltro(f === 'atendimento' || f === 'fila' ? 'minhas' : f)} />
           )}
           {conversaAberta && (
             <>

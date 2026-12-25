@@ -192,7 +192,8 @@ export function AcoesAtendimento({
   );
 }
 
-type Alerta = { id: number; tipo: 'atraso_primeira_resposta' | 'mencao' | 'fila_sem_vendedor'; membro_id: string | null; criado_em: string; detalhes: { autor_membro_id?: string; previa?: string; chegou_em?: string } };
+type Alerta = { id: number; tipo: 'atraso_primeira_resposta' | 'mencao' | 'fila_sem_vendedor' | 'feedback_cliente'; membro_id: string | null; criado_em: string; detalhes: { autor_membro_id?: string; previa?: string; chegou_em?: string; tipo?: string; texto?: string } };
+const ROTULO_FEEDBACK: Record<string, string> = { elogio: 'Elogio', sugestao: 'Sugestão', reclamacao: 'Reclamação', critica: 'Crítica' };
 
 /** Avisos: atrasos de primeira resposta para a gestão (R-25) e @menções para quem foi mencionado. O banco filtra quem vê o quê. */
 export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: string; vendedores: { id: string; nome: string }[]; fuso: string }) {
@@ -215,8 +216,9 @@ export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: stri
           avisar({
             id: `alerta-${a.id}`,
             tipo: a.tipo === 'mencao' ? 'mencao' : 'alerta',
-            titulo: a.tipo === 'mencao' ? 'Você foi mencionado' : a.tipo === 'fila_sem_vendedor' ? 'Cliente na fila sem vendedor' : 'Atraso na primeira resposta',
-            texto: a.tipo === 'mencao' ? (a.detalhes?.previa ?? 'Nova nota interna') : 'Abra os avisos na Caixa para ver.',
+            titulo: a.tipo === 'mencao' ? 'Você foi mencionado' : a.tipo === 'fila_sem_vendedor' ? 'Cliente na fila sem vendedor'
+              : a.tipo === 'feedback_cliente' ? `${ROTULO_FEEDBACK[a.detalhes?.tipo ?? ''] ?? 'Comentário'} de cliente` : 'Atraso na primeira resposta',
+            texto: a.tipo === 'mencao' ? (a.detalhes?.previa ?? 'Nova nota interna') : a.tipo === 'feedback_cliente' ? (a.detalhes?.texto ?? '').slice(0, 140) : 'Abra os avisos na Caixa para ver.',
             conversaId: (a.detalhes as { conversa_id?: string } | undefined)?.conversa_id,
           });
         }
@@ -242,6 +244,8 @@ export function AlertasGestao({ empresaId, vendedores, fuso }: { empresaId: stri
               {hora(a.criado_em)} ·{' '}
               {a.tipo === 'mencao'
                 ? `${vendedores.find((v) => v.id === a.detalhes.autor_membro_id)?.nome ?? 'Alguém'} mencionou ${vendedores.find((v) => v.id === a.membro_id)?.nome ?? 'você'}: “${a.detalhes.previa ?? ''}”`
+                : a.tipo === 'feedback_cliente'
+                  ? `${ROTULO_FEEDBACK[a.detalhes.tipo ?? ''] ?? 'Comentário'} de cliente: “${(a.detalhes.texto ?? '').slice(0, 140)}”`
                 : a.tipo === 'fila_sem_vendedor'
                   ? `Cliente na fila desde ${a.detalhes.chegou_em ? hora(a.detalhes.chegou_em) : '?'} sem vendedor disponível. Abra "Na fila" e transfira para alguém.`
                   : `${vendedores.find((v) => v.id === a.membro_id)?.nome ?? 'Vendedor'} passou do prazo da primeira resposta`}

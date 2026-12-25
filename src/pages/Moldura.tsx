@@ -65,11 +65,10 @@ export function Moldura({ empresaId, area, contador, children }: { empresaId: st
   }, [empresaId]);
 
   const papel = eu?.papel ?? '';
-  const gestao = papel === 'admin' || papel === 'gestor';
   const itens: { area: AreaMenu; rotulo: string; para: string; mostrar: boolean }[] = [
     { area: 'caixa', rotulo: 'Caixa', para: `/empresa/${empresaId}/caixa`, mostrar: papel !== 'financeiro' },
     { area: 'respostas', rotulo: 'Respostas rápidas', para: `/empresa/${empresaId}/respostas`, mostrar: papel !== '' },
-    { area: 'ensaio', rotulo: 'Ensaio', para: `/empresa/${empresaId}/ensaio`, mostrar: gestao },
+    { area: 'ensaio', rotulo: 'Ensaio', para: `/empresa/${empresaId}/ensaio`, mostrar: plataforma },
     { area: 'equipe', rotulo: 'Equipe', para: `/empresa/${empresaId}/equipe`, mostrar: papel === 'admin' || plataforma },
     { area: 'loja', rotulo: 'Configurações da loja', para: `/empresa/${empresaId}/escalas`, mostrar: papel === 'admin' || plataforma },
   ];
