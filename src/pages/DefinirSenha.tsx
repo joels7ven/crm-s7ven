@@ -64,7 +64,7 @@ export function DefinirSenha({ sessao }: { sessao: Session | null }) {
     return (
       <main className="centro">
         <div className="cartao">
-          <h1 className="marca">Chat Closer</h1>
+          <h1 className="marca"><span className="logo-clozr" role="img" aria-label="Clozr" style={{ height: 44 }} /></h1>
           {linkValido ? (
             <>
               <p>{(tipo && TEXTO_POR_TIPO[tipo]) ?? 'Vamos continuar.'}</p>
@@ -82,7 +82,7 @@ export function DefinirSenha({ sessao }: { sessao: Session | null }) {
   return (
     <main className="centro">
       <form className="cartao" onSubmit={salvar} aria-label="Definir senha">
-        <h1 className="marca">Chat Closer</h1>
+        <h1 className="marca"><span className="logo-clozr" role="img" aria-label="Clozr" style={{ height: 44 }} /></h1>
         <p>Escolha sua senha para {sessao.user.email}.</p>
         <label>
           Nova senha

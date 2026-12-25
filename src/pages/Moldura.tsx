@@ -77,7 +77,7 @@ export function Moldura({ empresaId, area, contador, children }: { empresaId: st
   return (
     <div className="moldura">
       <nav className="menu-lateral" aria-label="Menu principal">
-        <Link to="/" className="menu-marca" aria-label="Chat Closer · início">CC</Link>
+        <Link to="/" className="menu-marca" aria-label="Clozr · início"><span className="icone-clozr" aria-hidden="true" /></Link>
         {itens.filter((i) => i.mostrar).map((i) => (
           <Link key={i.area} to={i.para} className={`menu-item ${area === i.area ? 'ativo' : ''}`} aria-label={i.rotulo} title={i.rotulo}
             aria-current={area === i.area ? 'page' : undefined}>

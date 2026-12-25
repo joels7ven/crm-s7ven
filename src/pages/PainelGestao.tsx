@@ -126,7 +126,7 @@ export function PainelGestao({
   // Aba do navegador avisa mesmo com outra aba na frente.
   useEffect(() => {
     const anterior = document.title;
-    document.title = urgentes > 0 ? `(${urgentes}) Atenção · Chat Closer` : 'Painel · Chat Closer';
+    document.title = urgentes > 0 ? `(${urgentes}) Atenção · Clozr` : 'Painel · Clozr';
     return () => {
       document.title = anterior;
     };

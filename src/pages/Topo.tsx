@@ -125,7 +125,7 @@ export function Topo({ voltar }: { voltar?: boolean }) {
   const tema = useTemaPessoal();
   return (
     <header className="topo">
-      <span className="marca">Chat Closer</span>
+      <span className="marca"><span className="logo-clozr" role="img" aria-label="Clozr" style={{ height: 26 }} /></span>
       <nav className="acoes">
         {voltar && <Link to="/">Início</Link>}
         <SeletorTema {...tema} />

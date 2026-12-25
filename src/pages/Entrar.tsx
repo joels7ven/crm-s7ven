@@ -28,8 +28,8 @@ export function Entrar() {
 
   return (
     <main className="centro">
-      <form className="cartao" onSubmit={entrar} aria-label="Entrar no Chat Closer">
-        <h1 className="marca">Chat Closer</h1>
+      <form className="cartao" onSubmit={entrar} aria-label="Entrar no Clozr">
+        <h1 className="marca"><span className="logo-clozr" role="img" aria-label="Clozr" style={{ height: 44 }} /></h1>
         <label>
           E-mail
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
